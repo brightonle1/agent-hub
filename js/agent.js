@@ -38,47 +38,56 @@ export class Agent {
     this.body = body;
     g.add(body);
 
-    // Chunky bean shell.
-    const shell = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 0.7, 12, 32), this.mat);
-    shell.position.y = 1.05;
-    shell.scale.set(1, 1, 0.9);
+    // Chunky egg-bean shell: wide at the hips, soft dome on top.
+    const prof = [];
+    for (let i = 0; i <= 40; i++) {
+      const th = (i / 40) * Math.PI;
+      const sn = Math.sin(th);
+      prof.push(new THREE.Vector2(0.6 * Math.pow(sn, 0.7) * (1 + 0.12 * Math.cos(th)) + 0.0001, 1.1 - 0.95 * Math.cos(th)));
+    }
+    const shell = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), this.mat);
+    shell.scale.set(1, 1, 0.92);
     shell.castShadow = true;
     body.add(shell);
+    this.procedural = [shell];
 
     // Big oval face opening: a glowing bezel in the agent's color around a
     // dark glass screen. Both are ellipsoids pushed through the shell, so the
     // part that pokes out reads as a soft oval.
     const bezel = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), this.glowMat);
-    bezel.scale.set(0.47, 0.43, 0.47);
-    bezel.position.set(0, 1.32, 0.07);
+    bezel.scale.set(0.46, 0.41, 0.5);
+    bezel.position.set(0, 1.42, 0.06);
     body.add(bezel);
     const face = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), glass);
-    face.scale.set(0.42, 0.38, 0.5);
-    face.position.set(0, 1.32, 0.07);
+    face.scale.set(0.41, 0.36, 0.535);
+    face.position.set(0, 1.42, 0.06);
     body.add(face);
+    this.procedural.push(bezel, face);
 
     this.eyes = [];
-    for (const x of [-0.11, 0.11]) {
-      const eye = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.08, 4, 10), eyeMat);
-      eye.position.set(x, 1.36, 0.555);
+    for (const x of [-0.12, 0.12]) {
+      const eye = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.09, 4, 12), eyeMat);
+      eye.position.set(x, 1.45, 0.575);
       body.add(eye);
       this.eyes.push(eye);
+      this.procedural.push(eye);
     }
 
     const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.26, 8), this.mat);
-    stalk.position.set(0.1, 2.06, -0.05);
+    stalk.position.set(0.1, 2.12, -0.05);
     stalk.rotation.z = -0.25;
     body.add(stalk);
     this.bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), this.glowMat);
-    this.bulb.position.set(0.14, 2.2, -0.05);
+    this.bulb.position.set(0.14, 2.26, -0.05);
     body.add(this.bulb);
+    this.procedural.push(stalk, this.bulb);
 
     // Stubby arms ending in round mitten fists.
     const armGeo = new THREE.CapsuleGeometry(0.12, 0.22, 6, 14);
     const fistGeo = new THREE.SphereGeometry(0.17, 20, 14);
     this.arms = [-1, 1].map((s) => {
       const pivot = new THREE.Group();
-      pivot.position.set(0.52 * s, 1.2, 0);
+      pivot.position.set(0.56 * s, 1.12, 0);
       const arm = new THREE.Mesh(armGeo, this.mat);
       arm.position.y = -0.2;
       arm.castShadow = true;
@@ -89,6 +98,7 @@ export class Agent {
       pivot.add(arm, fist);
       pivot.rotation.z = 0.3 * s;
       body.add(pivot);
+      this.procedural.push(pivot);
       return pivot;
     });
 
@@ -97,7 +107,7 @@ export class Agent {
     const footGeo = new THREE.SphereGeometry(0.17, 16, 10);
     this.legs = [-1, 1].map((s) => {
       const hip = new THREE.Group();
-      hip.position.set(0.22 * s, 0.38, 0);
+      hip.position.set(0.24 * s, 0.34, 0);
       const leg = new THREE.Mesh(legGeo, this.mat);
       leg.position.y = -0.16;
       const foot = new THREE.Mesh(footGeo, this.mat);
@@ -106,6 +116,7 @@ export class Agent {
       leg.castShadow = foot.castShadow = true;
       hip.add(leg, foot);
       g.add(hip);
+      this.procedural.push(hip);
       return hip;
     });
     this.wave = 4 + Math.random() * 8;
@@ -131,6 +142,28 @@ export class Agent {
     this.glowMat.color.set(c);
     this.ring.material.color.set(c);
     if (this.home?.trim) this.home.trim.color.set(c);
+  }
+
+  // Swap the built-in bot for a loaded 3D model (see CHARACTER in config.js).
+  // Meshes get this agent's tinted chrome unless keepMaterials is set. Clips
+  // named Idle, Walk and Work play with the matching state.
+  useModel(root, clips, opts) {
+    this.procedural.forEach((o) => { o.visible = false; });
+    root.scale.setScalar(opts.scale ?? 1);
+    root.position.y = opts.yOffset ?? 0;
+    root.rotation.y = opts.rotateY ?? 0;
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      if (!opts.keepMaterials) o.material = this.mat;
+    });
+    this.body.add(root);
+    this.custom = root;
+    if (clips?.length) {
+      this.mixer = new THREE.AnimationMixer(root);
+      this.actions = {};
+      for (const c of clips) this.actions[c.name.toLowerCase()] = this.mixer.clipAction(c);
+    }
   }
 
   get pos() { return this.group.position; }
@@ -233,6 +266,12 @@ export class Agent {
       R.rotation.set(0, 0, 0.3 + up * (2.5 + Math.sin(t * 9) * 0.15));
       b.rotation.z += up * 0.08;
       legsTo(0, 0);
+    }
+    if (this.mixer) {
+      const want = moving ? 'walk' : this.mode === 'work' ? 'work' : 'idle';
+      const act = this.actions[want] || this.actions.idle;
+      if (act && act !== this._act) { this._act?.fadeOut(0.2); act.reset().fadeIn(0.2).play(); this._act = act; }
+      this.mixer.update(dt);
     }
     // Blink.
     const blink = (Math.sin(t * 0.7 + this.phase * 0.01) > 0.995) ? 0.15 : 1;

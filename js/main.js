@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { LEADER, SECTORS, MODELS, loadPrefs, savePrefs } from './config.js';
+import { LEADER, SECTORS, MODELS, CHARACTER, loadPrefs, savePrefs } from './config.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { buildWorld } from './world.js';
 import { Agent } from './agent.js';
 import { Graph } from './graph.js';
@@ -89,8 +91,14 @@ for (const s of SECTORS) {
 // Leader gets a halo ring of its own.
 const crown = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 12, 48), new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: 1, roughness: 0.05, emissive: '#cfe0ff', emissiveIntensity: 0.6 }));
 crown.rotation.x = Math.PI / 2;
-crown.position.y = 2.45;
+crown.position.y = 2.55;
 leader.body.add(crown);
+
+if (CHARACTER.url) {
+  new GLTFLoader().load(CHARACTER.url, (gltf) => {
+    for (const a of agents.values()) a.useModel(cloneSkinned(gltf.scene), gltf.animations, CHARACTER);
+  }, undefined, (err) => console.warn('Could not load character model', err));
+}
 
 // ---------- Graph ----------
 const graph = new Graph($('#graph'), { onPickAgent: (id) => select(id) });

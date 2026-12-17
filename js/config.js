@@ -8,6 +8,18 @@ export const MODELS = [
   { id: 'claude-fable-5-2', label: 'Fable 5.2', note: 'Largest model. Use where quality matters most.' },
 ];
 
+// Use your own character: export a .glb from Blender (or any 3D tool), put it
+// in the models folder and set url to its path, e.g. 'models/character.glb'.
+// Every agent then uses it, tinted in its own chrome color. Name animation
+// clips Idle, Walk and Work to have them play automatically.
+export const CHARACTER = {
+  url: null,
+  scale: 1,           // make the model about 2.2 units tall
+  yOffset: 0,         // lift it if its feet sink into the floor
+  rotateY: 0,         // turn it if it faces the wrong way (radians)
+  keepMaterials: false, // true keeps the model's own colors instead of chrome
+};
+
 // The orchestrator in the middle of the hub.
 export const LEADER = {
   id: 'leader',

@@ -20,6 +20,7 @@ work to each other. No footage is edited yet.
 ## Use it
 
 - Drag to orbit, right-drag to pan, scroll to zoom. Camera buttons jump to the hub, the room or the leader.
+- To use your own character, export a `.glb`, put it in `models/` and set `CHARACTER.url` in `js/config.js`. Every agent uses it in its own chrome color.
 - Click an agent (or its name tag) to see what it is doing, its recent activity, notes and commits, and to change its **model** and **color**. Choices are saved in your browser.
 - **Graph** (or press `g`) shows an Obsidian-style link graph: agents, the leader, jobs, notes and commits, with dashed lines for handoffs between agents. Drag nodes, scroll to zoom, double-click to re-fit.
 - Space pauses; 1× / 2× / 4× sets the sim speed.
