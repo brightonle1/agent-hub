@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SECTORS, FUTURE_PADS, LEADER } from './config.js';
 
 const V = (x, z, y = 0) => new THREE.Vector3(x, y, z);
@@ -64,13 +63,44 @@ function monitorTexture(role, color) {
   return tex;
 }
 
+// A smooth photo-studio sky for chrome to reflect: bright top, soft grey
+// horizon, dark floor, and a few long softbox strips for crisp highlights.
+function studioEnv() {
+  const env = new THREE.Scene();
+  const geo = new THREE.SphereGeometry(50, 64, 32);
+  const col = [];
+  const pos = geo.attributes.position;
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) / 50;
+    // Bright sky, a dark band at the horizon and a dim floor give chrome its contrast.
+    if (y > 0.12) { const k = Math.pow((y - 0.12) / 0.88, 0.6); c.setRGB(0.25 + k * 0.75, 0.27 + k * 0.73, 0.32 + k * 0.68); }
+    else if (y > -0.05) c.setRGB(0.06, 0.07, 0.09);
+    else c.setRGB(0.18 + y * 0.1, 0.19 + y * 0.1, 0.22 + y * 0.1);
+    col.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  env.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const strip = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  strip.color.multiplyScalar(3);
+  for (const [x, y, z, ry] of [[-30, 18, 0, Math.PI / 2], [30, 10, -10, -Math.PI / 2], [0, 14, 32, Math.PI]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 5), strip);
+    m.position.set(x, y, z); m.rotation.y = ry;
+    env.add(m);
+  }
+  const top = new THREE.Mesh(new THREE.CircleGeometry(12, 48), strip);
+  top.position.y = 40; top.rotation.x = Math.PI / 2;
+  env.add(top);
+  return env;
+}
+
 export function buildWorld(renderer) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0a0c11');
   scene.fog = new THREE.Fog('#0a0c11', 45, 95);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = pmrem.fromScene(studioEnv(), 0.02).texture;
 
   scene.add(new THREE.HemisphereLight('#b8c6ff', '#1a1420', 0.6));
   const sun = new THREE.DirectionalLight('#ffffff', 1.6);

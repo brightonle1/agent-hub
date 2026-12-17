@@ -30,8 +30,10 @@ export class Agent {
     g.userData.agentId = def.id;
 
     this.mat = chrome(def.color);
-    const glass = new THREE.MeshPhysicalMaterial({ color: 0x0b0f18, metalness: 0.2, roughness: 0.05, clearcoat: 1 });
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0x11151d, metalness: 1, roughness: 0.08, clearcoat: 1 });
     this.glowMat = new THREE.MeshBasicMaterial({ color: def.color });
+    // Polished, lighter chrome for the face rim and antenna tip.
+    this.trimMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(def.color).lerp(new THREE.Color('#ffffff'), 0.45), metalness: 1, roughness: 0.05, clearcoat: 1 });
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
     const body = new THREE.Group();
@@ -54,7 +56,7 @@ export class Agent {
     // Big oval face opening: a glowing bezel in the agent's color around a
     // dark glass screen. Both are ellipsoids pushed through the shell, so the
     // part that pokes out reads as a soft oval.
-    const bezel = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), this.glowMat);
+    const bezel = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), this.trimMat);
     bezel.scale.set(0.46, 0.41, 0.5);
     bezel.position.set(0, 1.42, 0.06);
     body.add(bezel);
@@ -77,22 +79,22 @@ export class Agent {
     stalk.position.set(0.1, 2.12, -0.05);
     stalk.rotation.z = -0.25;
     body.add(stalk);
-    this.bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), this.glowMat);
+    this.bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 20, 14), this.trimMat);
     this.bulb.position.set(0.14, 2.26, -0.05);
     body.add(this.bulb);
     this.procedural.push(stalk, this.bulb);
 
     // Stubby arms ending in round mitten fists.
-    const armGeo = new THREE.CapsuleGeometry(0.12, 0.22, 6, 14);
-    const fistGeo = new THREE.SphereGeometry(0.17, 20, 14);
+    const armGeo = new THREE.CapsuleGeometry(0.19, 0.16, 8, 18);
+    const fistGeo = new THREE.SphereGeometry(0.25, 24, 16);
     this.arms = [-1, 1].map((s) => {
       const pivot = new THREE.Group();
-      pivot.position.set(0.56 * s, 1.12, 0);
+      pivot.position.set(0.6 * s, 1.15, 0);
       const arm = new THREE.Mesh(armGeo, this.mat);
       arm.position.y = -0.2;
       arm.castShadow = true;
       const fist = new THREE.Mesh(fistGeo, this.mat);
-      fist.position.y = -0.42;
+      fist.position.y = -0.4;
       fist.scale.set(1, 1.05, 0.9);
       fist.castShadow = true;
       pivot.add(arm, fist);
@@ -103,8 +105,8 @@ export class Agent {
     });
 
     // Short legs with rounded feet, hinged at the hip so they can step.
-    const legGeo = new THREE.CapsuleGeometry(0.13, 0.12, 6, 12);
-    const footGeo = new THREE.SphereGeometry(0.17, 16, 10);
+    const legGeo = new THREE.CapsuleGeometry(0.17, 0.1, 6, 14);
+    const footGeo = new THREE.SphereGeometry(0.21, 20, 12);
     this.legs = [-1, 1].map((s) => {
       const hip = new THREE.Group();
       hip.position.set(0.24 * s, 0.34, 0);
@@ -140,6 +142,7 @@ export class Agent {
     this.def.color = c;
     this.mat.color.set(c);
     this.glowMat.color.set(c);
+    this.trimMat.color.set(c).lerp(new THREE.Color('#ffffff'), 0.45);
     this.ring.material.color.set(c);
     if (this.home?.trim) this.home.trim.color.set(c);
   }
