@@ -82,9 +82,12 @@ function studioEnv() {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   env.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
   const strip = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  strip.color.multiplyScalar(3);
-  for (const [x, y, z, ry] of [[-30, 18, 0, Math.PI / 2], [30, 10, -10, -Math.PI / 2], [0, 14, 32, Math.PI]]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 5), strip);
+  strip.color.multiplyScalar(5);
+  for (const [x, y, z, ry, w, h] of [
+    [-30, 18, 0, Math.PI / 2, 40, 4], [30, 10, -10, -Math.PI / 2, 40, 3], [0, 14, 32, Math.PI, 30, 3],
+    [0, 24, -32, 0, 44, 2], [-24, 6, 24, Math.PI * 0.75, 16, 1.5], [24, 28, 20, -Math.PI * 0.75, 12, 6],
+  ]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), strip);
     m.position.set(x, y, z); m.rotation.y = ry;
     env.add(m);
   }
@@ -141,10 +144,6 @@ export function buildWorld(renderer) {
   hubLabel.position.set(0, 0.34, 3.4);
   scene.add(hubLabel);
 
-  // Floating halo screen above the leader.
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.03, 8, 120), new THREE.MeshBasicMaterial({ color: '#dfe8ff', transparent: true, opacity: 0.5 }));
-  halo.rotation.x = Math.PI / 2; halo.position.y = 3.6;
-  scene.add(halo);
 
   // Future sector pads, linked to the hub by faint dashed stubs.
   for (const f of FUTURE_PADS) {
@@ -282,7 +281,7 @@ export function buildWorld(renderer) {
     return V(Math.cos(a) * 2.1, Math.sin(a) * 2.1);
   };
 
-  return { scene, stations, sectors, leaderSpot, halo, glowRing, leaderPos: V(LEADER.pos[0], LEADER.pos[1]) };
+  return { scene, stations, sectors, leaderSpot, glowRing, leaderPos: V(LEADER.pos[0], LEADER.pos[1]) };
 }
 
 // Waypoints between two points, routed through the door and corridor when

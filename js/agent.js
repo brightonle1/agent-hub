@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // face screen with LED eyes, a glowing bezel, an antenna, mitten fists and short legs.
 function chrome(color) {
   return new THREE.MeshPhysicalMaterial({
-    color, metalness: 1, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08,
+    color, metalness: 1, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.5,
   });
 }
 
@@ -33,7 +33,7 @@ export class Agent {
     const glass = new THREE.MeshPhysicalMaterial({ color: 0x11151d, metalness: 1, roughness: 0.08, clearcoat: 1 });
     this.glowMat = new THREE.MeshBasicMaterial({ color: def.color });
     // Polished, lighter chrome for the face rim and antenna tip.
-    this.trimMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(def.color).lerp(new THREE.Color('#ffffff'), 0.45), metalness: 1, roughness: 0.05, clearcoat: 1 });
+    this.trimMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(def.color).lerp(new THREE.Color('#ffffff'), 0.45), metalness: 1, roughness: 0.02, clearcoat: 1, envMapIntensity: 1.7 });
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
     const body = new THREE.Group();

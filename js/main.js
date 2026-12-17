@@ -19,7 +19,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.15;
 stage.prepend(renderer.domElement);
 
 const world = buildWorld(renderer);
@@ -88,11 +88,6 @@ const leader = addAgent(LEADER, null, 1.35, {
 for (const s of SECTORS) {
   for (const def of s.agents) addAgent(def, s, 1, world.stations[def.id]);
 }
-// Leader gets a halo ring of its own.
-const crown = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 12, 48), new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: 1, roughness: 0.05, emissive: '#cfe0ff', emissiveIntensity: 0.6 }));
-crown.rotation.x = Math.PI / 2;
-crown.position.y = 2.55;
-leader.body.add(crown);
 
 if (CHARACTER.url) {
   new GLTFLoader().load(CHARACTER.url, (gltf) => {
@@ -337,9 +332,7 @@ function frame(now) {
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= clock.t) { timers[i].r(); timers.splice(i, 1); }
   for (const a of agents.values()) a.update(dt, clock);
   updateFx(dt);
-  world.halo.rotation.z += real * 0.2;
   world.glowRing.material.opacity = 0.4 + Math.sin(now / 600) * 0.15;
-  crown.rotation.z += real;
 
   if (camAnim) {
     camAnim.t = Math.min(1, camAnim.t + real / 0.9);
