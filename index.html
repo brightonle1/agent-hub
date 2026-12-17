@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Hub</title>
+<meta name="claude:search" content="A 3D overhead office hub where chrome bean-shaped AI agents walk between desks and an orchestrator in the middle. The video editing room holds agents for analysis, clipping, titles, transitions, audio and color grading that swarm on simulated test jobs. Click an agent to see its work and choose its model, or switch to an Obsidian-style link graph of agents, notes and commits.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/hub.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body data-mode="office">
+<header>
+  <h1>Agent Hub</h1>
+  <span class="badge">Test mode</span>
+  <p id="job">Starting up…</p>
+  <nav class="seg" aria-label="View">
+    <button data-mode="office" aria-pressed="true">Office</button>
+    <button data-mode="graph" aria-pressed="false">Graph</button>
+  </nav>
+</header>
+
+<main>
+  <section id="stage">
+    <div id="labels"></div>
+    <canvas id="graph" aria-label="Link graph of agents, notes and commits"></canvas>
+    <div id="loading">Loading the hub…</div>
+
+    <div class="hud top">
+      <div class="seg cams" aria-label="Camera">
+        <button data-view="hub" aria-pressed="true">Whole hub</button>
+        <button data-view="video" aria-pressed="false">Video room</button>
+        <button data-view="leader" aria-pressed="false">Leader</button>
+      </div>
+      <div class="filters">
+        <label><input type="checkbox" data-filter="job" checked> Jobs</label>
+        <label><input type="checkbox" data-filter="note" checked> Notes</label>
+        <label><input type="checkbox" data-filter="commit" checked> Commits</label>
+      </div>
+    </div>
+
+    <div class="hud bottom">
+      <ol id="stages" aria-label="Pipeline"></ol>
+      <div class="sim">
+        <button id="pause">Pause</button>
+        <div class="seg" aria-label="Speed">
+          <button data-speed="1" aria-pressed="true">1×</button>
+          <button data-speed="2" aria-pressed="false">2×</button>
+          <button data-speed="4" aria-pressed="false">4×</button>
+        </div>
+        <span class="stat"><b id="done">0</b> jobs done</span>
+        <span class="stat"><b id="notes">0</b> notes</span>
+      </div>
+    </div>
+  </section>
+
+  <aside id="panel" class="open">
+    <div class="phead">
+      <h2 id="panelTitle">Activity</h2>
+      <button class="ghost" id="closePanel" aria-label="Show or hide panel">Panel</button>
+    </div>
+    <div id="panelBody"></div>
+  </aside>
+</main>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
