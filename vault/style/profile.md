@@ -37,6 +37,6 @@ Sources: finished videos 003, 005 and 006; the timeline for 006 (`cooking06_cut.
 ## Colour (Hue)
 - Warm, moody tungsten look on dark wood and steel. Rich reds and oranges, deep shadows.
 - `color/grade-0348.cube`: a 33-point LUT that Resolve generated from clip 0348. It converts D-Log M to Rec.709 and includes bin's node adjustments.
-- Check on the 006 hero shot (`color/lut-check-006.jpg`, left to right: raw, raw + LUT, final). The LUT gets close, but the final is warmer, more saturated and has more contrast. So either there are per-shot tweaks or a timeline-level grade on top. Hue should match each shot to a reference frame from the final.
+- Check on the 006 hero shot (`color/lut-check-006.jpg`, left to right: raw, raw + LUT, final). The LUT gets close, but the final is warmer, more saturated and has more contrast. So either there are per-shot tweaks or a timeline-level grade on top. Cause (bin): a node has **Key Output Gain 2.00**, which Generate LUT doesn't fully bake in. Doubling the LUT's effect (raw + 2·(LUT − raw)) gets the warmth right but is still dimmer and flatter than the final. Plan: fit a LUT straight from matched raw→final frame pairs, so it captures everything.
 
 ## Open questions
