@@ -4,8 +4,8 @@ What the agents have learned so far. Every agent reads this before it starts, an
 Sources: finished videos 003, 005 and 006; the timeline for 006 (`cooking06_cut.fcpxml`); the raw clips in `Movies/Vlogs/cooking/cooking_06`.
 
 ## Camera and format
-- Shot on a DJI camera: 3840×2160 at 29.97 fps, HEVC, standard (bt709) colour, not log.
-- Edited on a 2880×2160 (4:3) timeline, a centre crop of the 16:9 frame. Episode 003 is 1440×1080 at 23.976.
+- Shot on a DJI Osmo Pocket 3 in **D-Log M**: 3840×2160 at 29.97 fps, HEVC. The file metadata says bt709, so don't trust that tag.
+- Edited and posted at **4:3, 2880×2160** (bin confirmed). It's a centre crop of the 16:9 frame. Episode 003 is 1440×1080 at 23.976.
 - Final export is H.264 .mov with 24-bit PCM audio. Named `NNNvXX.mov`, where NNN is the episode and XX the version.
 
 ## Cutting (Snip)
@@ -36,7 +36,7 @@ Sources: finished videos 003, 005 and 006; the timeline for 006 (`cooking06_cut.
 
 ## Colour (Hue)
 - Warm, moody tungsten look on dark wood and steel. Rich reds and oranges, deep shadows.
-- To do: get the LUT export or before/after stills.
+- `color/grade-0348.cube`: a 33-point LUT that Resolve generated from clip 0348. It converts D-Log M to Rec.709 and includes bin's node adjustments.
+- Check on the 006 hero shot (`color/lut-check-006.jpg`, left to right: raw, raw + LUT, final). The LUT gets close, but the final is warmer, more saturated and has more contrast. So either there are per-shot tweaks or a timeline-level grade on top. Hue should match each shot to a reference frame from the final.
 
 ## Open questions
-- Is the TikTok post 4:3 or cropped to 9:16?
