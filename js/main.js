@@ -332,6 +332,7 @@ function separate(dt) {
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j];
+      if (a.ghost > 0 || b.ghost > 0) continue;
       const r = ((a.id === 'leader' || b.id === 'leader') ? 1.8 : 1.45);
       const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
       const d = Math.hypot(dx, dz);
@@ -359,6 +360,7 @@ function frame(now) {
   for (const a of agents.values()) a.update(dt, clock);
   separate(dt);
   updateFx(dt);
+  for (const e of world.emblems) e.update(now / 1000);
   world.glowRing.material.opacity = 0.4 + Math.sin(now / 600) * 0.15;
 
   if (camAnim) {

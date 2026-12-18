@@ -180,6 +180,8 @@ export class Agent {
     if (status) this.status = status;
     this.path = points.map((p) => p.clone());
     this.mode = 'walk';
+    this._best = Infinity;
+    this._stuck = 0;
     return new Promise((r) => { this._resolve = r; });
   }
 
@@ -205,15 +207,20 @@ export class Agent {
 
     if (this.mode === 'walk' && this.path.length) {
       const target = this.path[0];
+      const last = this.path.length === 1;
       const d = target.clone().sub(g.position);
       d.y = 0;
       const dist = d.length();
       const step = this.speed * dt;
-      if (dist <= step) {
-        g.position.x = target.x; g.position.z = target.z;
+      // Corner waypoints only need to be passed near; the final spot is exact.
+      const reach = last ? step : Math.max(step, 0.6);
+      if (dist <= reach) {
+        if (last) { g.position.x = target.x; g.position.z = target.z; }
         this.path.shift();
+        this._best = Infinity;
         if (!this.path.length) {
           this.mode = 'idle';
+          this.ghost = 0;
           const r = this._resolve; this._resolve = null; r?.();
         }
       } else {
@@ -221,8 +228,12 @@ export class Agent {
         g.position.addScaledVector(d, step);
         this._faceTarget = g.position.clone().add(d);
         moving = true;
+        // If others keep us from getting closer for a while, slip past them.
+        if (dist < (this._best ?? Infinity) - 0.05) { this._best = dist; this._stuck = 0; }
+        else if ((this._stuck = (this._stuck || 0) + dt) > 1.2) { this.ghost = 1.5; this._stuck = 0; this._best = dist; }
       }
     }
+    if (this.ghost > 0) this.ghost -= dt;
     if (this.mode === 'work' && t >= this._workEnd) {
       this.mode = 'idle';
       const r = this._resolve; this._resolve = null; r?.();

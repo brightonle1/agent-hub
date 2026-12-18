@@ -171,6 +171,134 @@ function emblemTexture(role, color) {
   return tex;
 }
 
+// Film strip texture: silver base, sprocket holes along both edges, and
+// darker frames in the middle. The alpha map cuts the holes out.
+function filmTextures() {
+  const make = (alpha) => {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = alpha ? '#fff' : '#d9dde4';
+    x.fillRect(0, 0, 512, 128);
+    x.fillStyle = alpha ? '#000' : '#1a1e26';
+    for (let i = 0; i < 16; i++) {
+      x.beginPath(); x.roundRect(i * 32 + 9, 8, 14, 16, 3); x.fill();
+      x.beginPath(); x.roundRect(i * 32 + 9, 104, 14, 16, 3); x.fill();
+    }
+    if (!alpha) {
+      x.fillStyle = '#5d6676';
+      for (let i = 0; i < 4; i++) { x.beginPath(); x.roundRect(i * 128 + 8, 34, 112, 60, 6); x.fill(); }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping;
+    if (!alpha) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  return { map: make(false), alpha: make(true) };
+}
+
+// A flat ribbon following a curve, width measured along world Y.
+function ribbon(curve, width, segs = 120) {
+  const pos = [], uv = [], idx = [];
+  const pts = curve.getSpacedPoints(segs);
+  const up = new THREE.Vector3();
+  for (let i = 0; i <= segs; i++) {
+    const p = pts[i];
+    const t = curve.getTangentAt(i / segs);
+    // Edge direction: perpendicular to the tangent, within the reel plane.
+    up.set(-t.y, t.x, 0).normalize().multiplyScalar(width / 2);
+    pos.push(p.x - up.x, p.y - up.y, p.z, p.x + up.x, p.y + up.y, p.z);
+    uv.push(i / segs, 0, i / segs, 1);
+    if (i < segs) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// Two chrome film reels joined by a looping strip of film, with a loose tail
+// curling off one side. The reels spin, the film runs and the whole thing bobs.
+function filmEmblem(chromeMat) {
+  const group = new THREE.Group();
+  const tilt = new THREE.Group();
+  tilt.rotation.x = -0.55; // lean back so it faces the overhead camera
+  group.add(tilt);
+
+  const R = 1.15;
+  const reelShape = new THREE.Shape();
+  reelShape.absarc(0, 0, R, 0, Math.PI * 2, false);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + Math.PI / 2;
+    const h = new THREE.Path();
+    h.absarc(Math.cos(a) * R * 0.55, Math.sin(a) * R * 0.55, R * 0.26, 0, Math.PI * 2, true);
+    reelShape.holes.push(h);
+  }
+  const hub = new THREE.Path();
+  hub.absarc(0, 0, R * 0.1, 0, Math.PI * 2, true);
+  reelShape.holes.push(hub);
+  const reelGeo = new THREE.ExtrudeGeometry(reelShape, { depth: 0.14, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 3, curveSegments: 48 });
+  reelGeo.translate(0, 0, -0.07);
+  const rimGeo = new THREE.TorusGeometry(R * 0.98, 0.07, 14, 64);
+  const capGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.34, 32);
+  capGeo.rotateX(Math.PI / 2);
+
+  const reels = [-2.3, 2.3].map((x) => {
+    const r = new THREE.Group();
+    r.position.x = x;
+    const disc = new THREE.Mesh(reelGeo, chromeMat);
+    const rim = new THREE.Mesh(rimGeo, chromeMat);
+    const cap = new THREE.Mesh(capGeo, chromeMat);
+    disc.castShadow = true;
+    r.add(disc, rim, cap);
+    tilt.add(r);
+    return r;
+  });
+
+  const { map, alpha } = filmTextures();
+  const filmMat = new THREE.MeshPhysicalMaterial({
+    color: '#ffffff', map, alphaMap: alpha, alphaTest: 0.5, metalness: 1, roughness: 0.12,
+    clearcoat: 1, envMapIntensity: 1.6, side: THREE.DoubleSide,
+  });
+  map.repeat.set(9, 1); alpha.repeat.set(9, 1);
+
+  // Loop wrapping round both reels (a stadium shape) plus a curling tail.
+  const ry = R + 0.12, rx = 2.3;
+  const loopPts = [];
+  for (let i = 0; i <= 24; i++) { const a = Math.PI / 2 - (i / 24) * Math.PI; loopPts.push(new THREE.Vector3(rx + Math.cos(a) * ry, Math.sin(a) * ry, 0.02)); }
+  for (let i = 0; i <= 24; i++) { const a = -Math.PI / 2 - (i / 24) * Math.PI; loopPts.push(new THREE.Vector3(-rx + Math.cos(a) * ry, Math.sin(a) * ry, 0.02)); }
+  const loop = new THREE.CatmullRomCurve3(loopPts, true);
+  const loopMesh = new THREE.Mesh(ribbon(loop, 0.5, 200), filmMat);
+  tilt.add(loopMesh);
+
+  const tailMat = filmMat.clone();
+  tailMat.map = map.clone(); tailMat.alphaMap = alpha.clone();
+  tailMat.map.repeat.set(4, 1); tailMat.alphaMap.repeat.set(4, 1);
+  tailMat.map.needsUpdate = tailMat.alphaMap.needsUpdate = true;
+  const tail = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(rx + ry, 0, 0.02),
+    new THREE.Vector3(rx + ry + 0.8, -0.7, 0.3),
+    new THREE.Vector3(rx + ry + 0.4, -1.6, 0.5),
+    new THREE.Vector3(rx + ry + 1.3, -2.0, 0.4),
+    new THREE.Vector3(rx + ry + 2.0, -1.4, 0.2),
+  ]);
+  tilt.add(new THREE.Mesh(ribbon(tail, 0.5, 80), tailMat));
+
+  return {
+    group,
+    update(t) {
+      reels.forEach((r) => { r.rotation.z = -t * 1.4; });
+      map.offset.x = -t * 0.35; alpha.offset.x = map.offset.x;
+      tailMat.map.offset.x = -t * 0.35; tailMat.alphaMap.offset.x = tailMat.map.offset.x;
+      group.position.y = 4.4 + Math.sin(t * 1.2) * 0.18;
+      group.rotation.y = Math.sin(t * 0.5) * 0.12;
+      tilt.rotation.z = Math.sin(t * 0.8) * 0.03;
+    },
+  };
+}
+
 export function buildWorld(renderer) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0a0c11');
@@ -244,6 +372,7 @@ export function buildWorld(renderer) {
 
   const stations = {};
   const sectors = [];
+  const emblems = [];
 
   for (const s of SECTORS) {
     const [cx, cz] = s.center, [w, d] = s.size;
@@ -284,9 +413,11 @@ export function buildWorld(renderer) {
       scene.add(top);
     }
 
-    const title = textPlane(s.name, { w: 7, h: 0.8, size: 76, color: '#aeb9cc' });
-    title.position.set(cx, 0.02, z1 + 1.0);
-    scene.add(title);
+    // Floating chrome film-reel emblem above the back wall, in place of a text label.
+    const emblem = filmEmblem(silver);
+    emblem.group.position.set(cx, 4.4, z0 - 1.2);
+    scene.add(emblem.group);
+    emblems.push(emblem);
 
     // Two rows of desks. Each agent stands behind its desk facing the viewer,
     // with its screen turned toward it and a clean emblem on the screen's back.
@@ -350,7 +481,7 @@ export function buildWorld(renderer) {
     return V(Math.cos(a) * 3.2, Math.sin(a) * 3.2);
   };
 
-  return { scene, stations, sectors, leaderSpot, glowRing, leaderPos: V(LEADER.pos[0], LEADER.pos[1]) };
+  return { scene, stations, sectors, leaderSpot, glowRing, emblems, leaderPos: V(LEADER.pos[0], LEADER.pos[1]) };
 }
 
 // Waypoints between two points. Inside the room, agents use the aisle
