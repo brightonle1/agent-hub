@@ -25,6 +25,13 @@ Sources: finished videos 003, 005 and 006; the timeline for 006 (`cooking06_cut.
 - Hero: a sharp, steady moment in the last 15% of the final take, held 1.9 s.
 - v1 score on 006: about 6 of bin's 12 moments matched within 5 s, with the opener, the hero and the plating all right. It missed bin's 0344, 0348 and 0349 choices, and used takes 0343 and 0347, which bin skipped.
 
+### Snip v2: look before you cut (bin's feedback on v1)
+- A sound spike alone isn't a shot. v1 used frames that "make a noise but don't show anything."
+- Candidates now come in two kinds. **Action** (A): sound plus motion plus sharpness. **Cinematic** (C): steady, sharp and slow, with no sound needed (steam, pours, garnish, plated pan).
+- Claude reviews every candidate frame (`cands_*.jpg` contact sheets) and keeps a frame only if the food or the action is clearly visible. It rejects empty boards, empty pans, motion blur, hands covering the food, out-of-focus backgrounds and repeats of the same beat.
+- Then it keeps one shot per story beat: flat-lay → slice → mince → into pan → sweat → paste → sauce → stutter → egg → lid on → lid off → garnish → hero.
+- Reviews are saved in `vault/runs/<ep>/review_vN.json`, so bin's corrections become training data.
+
 ## Framing
 - Slight punch-ins on most shots, between 1.01× and 1.25×, with small horizontal reframes.
 
