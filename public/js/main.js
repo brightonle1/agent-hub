@@ -19,13 +19,33 @@ const timeStr = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-di
 
 // ---------- Renderer, camera, controls ----------
 const stage = $('#stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
-stage.prepend(renderer.domElement);
+// Without WebGL (graphics acceleration off, or a blocked GPU) the 3D office
+// can't draw, but the sim, panels and Graph view still run.
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+} catch (e) {
+  console.warn('3D view unavailable:', e);
+  renderer = null;
+}
+const gl = !!renderer;
+const view3d = gl ? renderer.domElement : document.createElement('canvas');
+stage.prepend(view3d);
+if (!gl) {
+  document.body.classList.add('no-gl');
+  const msg = document.createElement('div');
+  msg.id = 'noGl';
+  msg.innerHTML = `<div><b>The 3D office can't draw in this browser</b>
+    <p>It needs WebGL, which is turned off here. In Chrome, open Settings, then System, turn on
+    <i>Use graphics acceleration when available</i>, and relaunch Chrome. Safari works too.</p>
+    <p>Everything else still runs: the activity panel, agent settings and the Graph view.</p></div>`;
+  stage.append(msg);
+}
 
 const world = buildWorld(renderer);
 world.V3 = THREE.Vector3;
@@ -33,7 +53,7 @@ const { scene } = world;
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 300);
 camera.layers.enable(1); // floating emblems live on layer 1
-const controls = new OrbitControls(camera, renderer.domElement);
+const controls = new OrbitControls(camera, view3d);
 controls.enableDamping = true;
 controls.minPolarAngle = 0.15;
 controls.maxPolarAngle = 1.05;
@@ -57,7 +77,7 @@ controls.target.set(...VIEWS.hub.target);
 
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
-  renderer.setSize(w, h, false);
+  renderer?.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -452,10 +472,10 @@ $('#dataBtn').onclick = () => (panelView === 'data' ? backToFeed() : showView('d
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let downAt = null;
-renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
-renderer.domElement.addEventListener('pointerup', (e) => {
+view3d.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+view3d.addEventListener('pointerup', (e) => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
-  const r = renderer.domElement.getBoundingClientRect();
+  const r = view3d.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObjects([...agents.values()].map((a) => a.group), true)[0];
@@ -472,9 +492,9 @@ document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('clic
   settings.view = b.dataset.view;
   save();
 }));
-function setMode(m) {
+function setMode(m, remember = true) {
   document.body.dataset.mode = m;
-  if (settings.mode !== m) { settings.mode = m; save(); }
+  if (remember && settings.mode !== m) { settings.mode = m; save(); }
   graph.visible = m === 'graph';
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m));
 }
@@ -558,7 +578,7 @@ function frame(now) {
   }
   controls.update();
 
-  if (document.body.dataset.mode !== 'graph') {
+  if (gl && document.body.dataset.mode !== 'graph') {
     renderer.render(scene, camera);
     const w = stage.clientWidth, h = stage.clientHeight;
     for (const a of agents.values()) {
@@ -590,7 +610,7 @@ if (settings.view && VIEWS[settings.view]) {
   document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === settings.view));
 }
 if (settings.panelOpen === false) $('#panel').classList.remove('open');
-setMode(settings.mode === 'graph' ? 'graph' : 'office');
+setMode(settings.mode === 'graph' || !gl ? 'graph' : 'office', false);
 resize();
 requestAnimationFrame(frame);
 $('#loading')?.remove();

@@ -337,9 +337,14 @@ export function buildWorld(renderer) {
   scene.background = new THREE.Color('#d7dbe2');
   scene.fog = new THREE.Fog('#d7dbe2', 50, 110);
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(studioEnv(), 0.02).texture;
-  const liquid = pmrem.fromScene(liquidEnv(), 0).texture;
+  // Reflection maps need a live renderer; without one the world is still
+  // built so routes and desks exist for the sim and graph.
+  let liquid = null;
+  if (renderer) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(studioEnv(), 0.02).texture;
+    liquid = pmrem.fromScene(liquidEnv(), 0).texture;
+  }
 
   scene.add(new THREE.HemisphereLight('#b8c6ff', '#1a1420', 0.6));
   const sun = new THREE.DirectionalLight('#ffffff', 1.6);

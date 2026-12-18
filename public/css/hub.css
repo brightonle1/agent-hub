@@ -114,3 +114,9 @@ code.path { display: block; word-break: break-all; padding: 6px 8px; }
 .swatch.store.on { background: radial-gradient(circle at 35% 30%, #d9ffe9, #43c47a 60%, #1d5c38); }
 .hint.bad { color: #ff9b9b !important; }
 .notehead { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--dim); }
+#noGl { position: absolute; inset: 0; display: none; place-items: center; padding: 24px; background: var(--bg); }
+body.no-gl[data-mode="office"] #noGl { display: grid; }
+#noGl > div, #loading .fail { max-width: 460px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; color: #c3cbda; }
+#noGl b, #loading .fail b { color: var(--ink); font: 600 17px/1.3 "Space Grotesk", Inter, sans-serif; }
+#loading .fail p { color: #ff9b9b; word-break: break-word; }
+#loading .fail small { color: var(--dim); }
