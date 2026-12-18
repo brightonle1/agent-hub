@@ -337,16 +337,16 @@ export function buildWorld(renderer) {
 
   // Central hub dais, sized for the giant Group Leader.
   const [hx, hz] = LEADER.pos;
-  const dais = new THREE.Mesh(new THREE.CylinderGeometry(8.8, 9.2, 0.3, 96), steel);
+  const dais = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 6.1, 0.3, 96), steel);
   dais.position.set(hx, 0.15, hz); dais.receiveShadow = true;
   scene.add(dais);
-  const daisTop = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 8.6, 0.02, 96), new THREE.MeshStandardMaterial({ color: '#1b2030', metalness: 0.6, roughness: 0.4 }));
+  const daisTop = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 0.02, 96), new THREE.MeshStandardMaterial({ color: '#1b2030', metalness: 0.6, roughness: 0.4 }));
   daisTop.position.set(hx, 0.31, hz); daisTop.receiveShadow = true;
   scene.add(daisTop);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(9.0, 0.1, 10, 160), polished);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(5.95, 0.08, 10, 140), polished);
   rim.rotation.x = Math.PI / 2; rim.position.set(hx, 0.31, hz);
   scene.add(rim);
-  const glowRing = new THREE.Mesh(new THREE.RingGeometry(4.9, 5.1, 96), new THREE.MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0.55 }));
+  const glowRing = new THREE.Mesh(new THREE.RingGeometry(1.7, 1.82, 80), new THREE.MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0.55 }));
   glowRing.rotation.x = -Math.PI / 2; glowRing.position.set(hx, 0.33, hz);
   scene.add(glowRing);
 
@@ -364,7 +364,7 @@ export function buildWorld(renderer) {
     scene.add(lbl);
     const pts = [V(hx, hz, 0.04), V(f.pos[0], f.pos[1], 0.04)];
     const dir = pts[1].clone().sub(pts[0]).normalize();
-    pts[0].addScaledVector(dir, 9.3); pts[1].addScaledVector(dir, -2.2);
+    pts[0].addScaledVector(dir, 6.3); pts[1].addScaledVector(dir, -2.2);
     const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: '#9aa3b2', dashSize: 0.4, gapSize: 0.3 }));
     ln.computeLineDistances();
     scene.add(ln);
@@ -431,8 +431,8 @@ export function buildWorld(renderer) {
 
     // Two rows of desks. Each agent stands behind its desk facing the viewer,
     // with its screen turned toward it and a clean emblem on the screen's back.
-    const ROW_Z = { back: cz - 1.7, front: cz + 3.0 };
-    const aisleZ = cz + 0.3;
+    const ROW_Z = { back: cz - 1.7, front: cz + 3.6 };
+    const aisleZ = cz + 0.25;
     for (const a of s.agents) {
       const [dx, row] = a.desk;
       const deskZ = ROW_Z[row];
@@ -487,8 +487,9 @@ export function buildWorld(renderer) {
 
   // Spots around the leader where visiting agents stand.
   const leaderSpot = (i, n) => {
-    const a = (i - (n - 1) / 2) * 0.34;
-    return V(hx + Math.cos(a) * 6.2, hz + Math.sin(a) * 6.2);
+    // Evenly spaced in a full circle around the Group Leader; spot 0 faces the corridor.
+    const a = (i / n) * Math.PI * 2;
+    return V(hx + Math.cos(a) * LEADER_RING, hz + Math.sin(a) * LEADER_RING);
   };
 
   return { scene, stations, sectors, leaderSpot, glowRing, emblems, leaderPos: V(LEADER.pos[0], LEADER.pos[1]) };
@@ -497,6 +498,8 @@ export function buildWorld(renderer) {
 // Waypoints between two points. Inside the room, agents use the aisle
 // between the two rows of desks (back-row agents step through the gap beside
 // their desk); between the room and the hub they go through the door and corridor.
+const LEADER_RING = 3.6;
+
 export function route(world, sector, from, to, off = 0) {
   const inRoom = (p) => p.x > sector.def.door[0];
   const az = sector.aisleZ + off;
@@ -516,15 +519,31 @@ export function route(world, sector, from, to, off = 0) {
   // Each agent keeps its own lane through the door and corridor too.
   const doorIn = V3(sector.doorIn.x, az), doorOut = V3(sector.doorOut.x, sector.doorOut.z + off * 0.8);
   const hubEdge = V3(sector.hubEdge.x, sector.hubEdge.z + off * 0.8);
+  // On the hub, walk around the Group Leader instead of through it.
+  const C = world.leaderPos;
+  const hubArc = (a, b) => {
+    const ab = b.clone().sub(a); ab.y = 0;
+    const k = Math.max(0, Math.min(1, C.clone().sub(a).dot(ab) / (ab.lengthSq() || 1)));
+    if (a.clone().addScaledVector(ab, k).distanceTo(C) > LEADER_RING - 0.4) return [];
+    const ta = Math.atan2(a.z - C.z, a.x - C.x), tb = Math.atan2(b.z - C.z, b.x - C.x);
+    let dt = Math.atan2(Math.sin(tb - ta), Math.cos(tb - ta));
+    const steps = Math.max(1, Math.ceil(Math.abs(dt) / 0.45));
+    const out = [];
+    for (let i = 1; i < steps; i++) {
+      const t = ta + (dt * i) / steps;
+      out.push(V3(C.x + Math.cos(t) * (LEADER_RING + 0.2), C.z + Math.sin(t) * (LEADER_RING + 0.2)));
+    }
+    return out;
+  };
   const pts = [];
   if (inRoom(from) && inRoom(to)) {
     pts.push(...lane(from), ...lane(to).reverse(), to);
   } else if (inRoom(from)) {
-    pts.push(...lane(from), doorIn, doorOut, hubEdge, to);
+    pts.push(...lane(from), doorIn, doorOut, hubEdge, ...hubArc(hubEdge, to), to);
   } else if (inRoom(to)) {
-    pts.push(hubEdge, doorOut, doorIn, ...lane(to).reverse(), to);
+    pts.push(...hubArc(from, hubEdge), hubEdge, doorOut, doorIn, ...lane(to).reverse(), to);
   } else {
-    pts.push(to);
+    pts.push(...hubArc(from, to), to);
   }
   return pts;
 }

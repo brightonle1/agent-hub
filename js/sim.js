@@ -38,7 +38,7 @@ export function startSim(ctx) {
 
     // 1. Analyzer fetches the brief from the leader.
     const an = A('analyzer');
-    await goTo(an, world.leaderSpot(1, 3), 'Going to the leader for the brief');
+    await goTo(an, world.leaderSpot(0, 1), 'Going to the Group Leader for the brief');
     an.faceTo(L.pos); L.faceTo(an.pos);
     await wait(0.6);
     ctx.handoff(L, an, 'brief');
@@ -70,7 +70,7 @@ export function startSim(ctx) {
     const crew = ['clipping', 'titles', 'transitions', 'captions', 'color'].map(A);
     ctx.feed(L, 'Called the crew in for a swarm');
     // Leave a beat apart so they file through the door one by one.
-    await Promise.all(crew.map((a, i) => wait(i * 0.45).then(() => goTo(a, world.leaderSpot(i, crew.length), 'Heading to the leader'))));
+    await Promise.all(crew.map((a, i) => wait(i * 0.45).then(() => goTo(a, world.leaderSpot(i, crew.length), 'Heading to the Group Leader'))));
     crew.forEach((a) => { a.faceTo(L.pos); a.status = 'Swarm: planning the polish pass'; });
     L.status = 'Swarm: assigning the polish pass';
     for (const a of crew) {
@@ -120,7 +120,7 @@ export function startSim(ctx) {
 
     // 6. Deliver to the leader for sign-off.
     ctx.stage(6);
-    await goTo(an, world.leaderSpot(1, 3), 'Delivering to the leader');
+    await goTo(an, world.leaderSpot(0, 1), 'Delivering to the Group Leader');
     an.faceTo(L.pos); L.faceTo(an.pos);
     ctx.handoff(an, L, 'QC report');
     await L.work(2.2, 'Reviewing and signing off', ctx.clock);
@@ -131,7 +131,7 @@ export function startSim(ctx) {
     // 7. Drop picks up the render and posts it to TikTok (simulated).
     ctx.stage(7);
     const tk = A('tiktok');
-    await goTo(tk, world.leaderSpot(3, 6), 'Picking up the final render');
+    await goTo(tk, world.leaderSpot(0, 1), 'Picking up the final render');
     tk.faceTo(L.pos); L.faceTo(tk.pos);
     ctx.handoff(L, tk, 'final render');
     await wait(0.6);

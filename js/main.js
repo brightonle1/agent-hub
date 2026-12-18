@@ -37,9 +37,9 @@ controls.maxDistance = 75;
 controls.screenSpacePanning = false;
 
 const VIEWS = {
-  hub: { target: [5, 2, 0], pos: [5, 40, 40] },
+  hub: { target: [7, 0, 0], pos: [7, 34, 32] },
   video: { target: [17, 0, 0.3], pos: [17, 19, 16.5] },
-  leader: { target: [-5.5, 6, 0], pos: [-5.5, 20, 32] },
+  leader: { target: [-2.5, 2, 0], pos: [-2.5, 14, 17] },
 };
 let camAnim = null;
 function goView(name) {
@@ -82,7 +82,7 @@ function addAgent(def, sector, scale, home) {
   return a;
 }
 
-const leader = addAgent(LEADER, null, 6.75, {
+const leader = addAgent(LEADER, null, 2.25, {
   stand: world.leaderPos.clone(),
   face: new THREE.Vector3(LEADER.pos[0], 0, 20), // faces the viewer
 });
@@ -90,7 +90,7 @@ for (const s of SECTORS) {
   s.agents.forEach((def, i) => {
     const a = addAgent(def, s, 1, world.stations[def.id]);
     // Each agent gets its own lane in the aisle so walkers don't stack up.
-    a.laneOff = (i - (s.agents.length - 1) / 2) * 0.3;
+    a.laneOff = (i - (s.agents.length - 1) / 2) * 0.27;
   });
 }
 
@@ -334,13 +334,15 @@ function separate(dt) {
     for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j];
       if (a.ghost > 0 || b.ghost > 0) continue;
-      const r = ((a.id === 'leader' || b.id === 'leader') ? 5.4 : 1.45);
+      const r = ((a.id === 'leader' || b.id === 'leader') ? 2.7 : 1.45);
       const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
       const d = Math.hypot(dx, dz);
       if (d >= r) continue;
       const nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0;
       const push = (r - d) * Math.min(1, dt * 10);
-      const fa = a.mode === 'work' || a.id === 'leader' ? 0 : 1, fb = b.mode === 'work' || b.id === 'leader' ? 0 : 1;
+      // Agents seated at their desks (working or idle) never get shoved; walkers go around them.
+      const pinned = (x) => x.id === 'leader' || x.mode === 'work' || (x.mode === 'idle' && x.home && x.pos.distanceTo(x.home.stand) < 0.4);
+      const fa = pinned(a) ? 0 : 1, fb = pinned(b) ? 0 : 1;
       const tot = fa + fb || 1;
       a.pos.x -= nx * push * fa / tot; a.pos.z -= nz * push * fa / tot;
       b.pos.x += nx * push * fb / tot; b.pos.z += nz * push * fb / tot;
@@ -377,7 +379,7 @@ function frame(now) {
     renderer.render(scene, camera);
     const w = stage.clientWidth, h = stage.clientHeight;
     for (const a of agents.values()) {
-      v.copy(a.pos); v.y += a.id === 'leader' ? 16 : 2.6;
+      v.copy(a.pos); v.y += a.id === 'leader' ? 5.6 : 2.6;
       v.project(camera);
       const vis = v.z < 1;
       a.tag.style.display = vis ? '' : 'none';

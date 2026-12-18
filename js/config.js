@@ -27,7 +27,7 @@ export const LEADER = {
   role: 'Group leader',
   color: '#f7f8fb',
   model: 'claude-opus-5-5',
-  pos: [-5.5, 0],
+  pos: [-2.5, 0],
   desc: 'Takes in jobs, splits them into tasks, hands work to each sector and signs off on the result.',
 };
 
@@ -63,9 +63,9 @@ export const SECTORS = [
 
 // Empty pads showing where future sectors can plug in.
 export const FUTURE_PADS = [
-  { pos: [-21, 0], label: 'Next sector' },
-  { pos: [-5.5, -16], label: 'Next sector' },
-  { pos: [-5.5, 16], label: 'Next sector' },
+  { pos: [-15, 0], label: 'Next sector' },
+  { pos: [-2.5, -13], label: 'Next sector' },
+  { pos: [-2.5, 13], label: 'Next sector' },
 ];
 
 export const TEST_JOBS = [
