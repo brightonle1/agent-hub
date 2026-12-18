@@ -1,0 +1,40 @@
+# Style profile: cooking edits
+
+What the agents have learned so far. Every agent reads this before it starts, and adds to it after it hands off.
+Sources: finished videos 003, 005 and 006; the timeline for 006 (`cooking06_cut.fcpxml`); the raw clips in `Movies/Vlogs/cooking/cooking_06`.
+
+## Camera and format
+- Shot on a DJI camera: 3840×2160 at 29.97 fps, HEVC, standard (bt709) colour, not log.
+- Edited on a 2880×2160 (4:3) timeline, a centre crop of the 16:9 frame. Episode 003 is 1440×1080 at 23.976.
+- Final export is H.264 .mov with 24-bit PCM audio. Named `NNNvXX.mov`, where NNN is the episode and XX the version.
+
+## Cutting (Snip)
+- Episode 006: about 24 minutes of raw footage across 10 clips becomes a 10.8 s video. That's roughly 135:1.
+- 19 shots in 10.8 s, so the average shot is 0.57 s. Episodes 003 (43 s, ~47 shots) and 005 (10 s, ~11 shots) are paced about the same.
+- Opens on an ingredient flat-lay that holds for about 1.4 s, under the title.
+- Shots run in cooking order: prep (knife work) → pan → sauce → plating → the hero bite.
+- **Stutter run:** a burst of 0.1 s cuts from one take, around the 7 s mark, with one SFX hit on each cut.
+- The last shot is the longest, about 1.9 s, on the finished dish or the hero bite.
+- Each raw take gives one or more short moments. Snip picks the action peaks (a toss, a pour, a dip) rather than the start of a take.
+
+## Framing
+- Slight punch-ins on most shots, between 1.01× and 1.25×, with small horizontal reframes.
+
+## Audio
+- One music bed under the whole video, a TikTok sound downloaded as .MP4.
+- Camera audio is kept and boosted (+4 to +21 dB) on sizzles and knife work.
+- SFX hits on the stutter cuts.
+
+## Title (Marquee)
+- A handwritten-style dish name in pale cream/green, on the opening flat-lay.
+- Small episode number underneath (`003`, `005`), plus an optional subtitle line (`w/ miso carrots & rustic mash`).
+- Fusion comp: Template text → Displace, driven by FastNoise, with seethe `floor(time/4.5)*0.8`. That gives a stepped, hand-drawn boil.
+- The intro clip has a keyframed crop-top wipe reveal.
+- To do: get the node text and the font name.
+
+## Colour (Hue)
+- Warm, moody tungsten look on dark wood and steel. Rich reds and oranges, deep shadows.
+- To do: get the LUT export or before/after stills.
+
+## Open questions
+- Is the TikTok post 4:3 or cropped to 9:16?
