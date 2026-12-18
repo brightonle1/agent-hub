@@ -120,3 +120,31 @@ body.no-gl[data-mode="office"] #noGl { display: grid; }
 #noGl b, #loading .fail b { color: var(--ink); font: 600 17px/1.3 "Space Grotesk", Inter, sans-serif; }
 #loading .fail p { color: #ff9b9b; word-break: break-word; }
 #loading .fail small { color: var(--dim); }
+
+/* Grade preview (Hue) */
+#grade { position: fixed; inset: 0; z-index: 20; background: rgba(5, 7, 10, .72); display: grid; place-items: center; padding: 18px; }
+.gwin { width: min(1240px, 100%); max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+.ghead { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.ghead small { color: var(--dim); }
+.gbody { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; padding: 16px 18px 18px; }
+.gstage { position: relative; aspect-ratio: 4 / 3; width: min(100%, calc((100vh - 250px) * 4 / 3)); margin: 0 auto; background: #000; border-radius: 10px; overflow: hidden; cursor: ew-resize; touch-action: none; user-select: none; }
+#gcanvas { display: block; width: 100%; height: 100%; }
+.gdiv { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .85); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); pointer-events: none; }
+.gdiv::after { content: ""; position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: var(--chrome); box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+.glabel { position: absolute; top: 10px; font-size: 12px; padding: 3px 8px; border-radius: 6px; background: rgba(10, 12, 17, .75); color: var(--ink); pointer-events: none; }
+.glabel.l { left: 10px; } .glabel.r { right: 10px; }
+.gmsg { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(90%, 520px); margin: 0; padding: 10px 12px; border-radius: 8px; background: rgba(10, 12, 17, .88); border: 1px solid var(--line); color: #c3cbda; font-size: 13px; text-align: center; }
+.gsrc label { margin-top: 12px; }
+.gsrcrow { display: flex; gap: 8px; }
+.gsrcrow select { flex: 1; padding: 8px 10px; font-size: 14px; }
+.gscrub { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.gscrub input { flex: 1; accent-color: #c9ced8; }
+.gscrub span { font: 13px ui-monospace, "SF Mono", Menlo, monospace; color: var(--dim); min-width: 56px; text-align: right; }
+.gside .gs label { display: flex; justify-content: space-between; margin: 12px 0 4px; }
+.gside output { color: var(--ink); font: 13px ui-monospace, "SF Mono", Menlo, monospace; }
+.gside input[type="range"] { width: 100%; accent-color: #c9ced8; }
+.gside #greset { margin-top: 10px; }
+.gside textarea { width: 100%; resize: vertical; background: #171b25; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 14px/1.45 Inter, system-ui, sans-serif; color: var(--ink); }
+.gapprove { width: 100%; margin-top: 12px; border: 0; border-radius: 9px; padding: 11px 14px; min-height: 44px; background: var(--chrome); color: #11141b; font-weight: 600; }
+.gapprove:disabled { opacity: .5; cursor: default; }
+@media (max-width: 860px) { .gbody { grid-template-columns: 1fr; } #grade { padding: 0; } .gwin { border-radius: 0; height: 100%; } }

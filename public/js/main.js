@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { LEADER, SECTORS, MODELS, CHARACTER } from './config.js';
 import { openStore } from './store.js';
+import { openGrade } from './grade.js';
 import {
   createPersistence, MAX_JOBS_IN_GRAPH, serializeAgents, restoreAgents, serializeFeed, restoreFeed,
   serializeJobs, restoreJobs, jobNote, agentNote, workNote,
@@ -290,6 +291,48 @@ function select(id) {
   for (const a of agents.values()) a.ring.visible = a.id === id;
   renderPanel();
   $('#panel').classList.add('open');
+  // Once Hue has finished a grade, clicking Hue opens the grade preview.
+  if (id === 'color' && hueDone()) showGrade();
+}
+
+// ---------- Grade preview (Hue) ----------
+const hueDone = () => agents.get('color').notes.some((n) => n.endsWith('/grade.md'));
+function showGrade() {
+  const hue = agents.get('color');
+  openGrade({
+    local: store.kind === 'local',
+    saved: settings.gradePreview,
+    onChange(st) { settings.gradePreview = st; save(); },
+    async onApprove({ name, cube, md }) {
+      let where;
+      if (store.kind === 'local') {
+        for (const [ext, text] of [['cube', cube], ['md', md]]) {
+          const r = await fetch(`api/style/color/approved/${name}.${ext}`, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+          });
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
+        }
+        where = `vault/style/color/approved/${name}.cube`;
+      } else {
+        const url = URL.createObjectURL(new Blob([cube], { type: 'text/plain' }));
+        const link = Object.assign(document.createElement('a'), { href: url, download: `${name}.cube` });
+        document.body.append(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        where = `${name}.cube to your downloads`;
+      }
+      const note = `grades/${name}.md`;
+      await persist.note(note, md);
+      graph.addNode(note, `${name}.md`, 'note', hue.def.color);
+      graph.addEdge(hue.id, note, 'authored');
+      hue.notes.unshift(note);
+      settings.notesWritten = (settings.notesWritten || 0) + 1;
+      $('#notes').textContent = settings.notesWritten;
+      hue.log(`Grade approved: ${name}.cube`);
+      pushFeed(hue, `Grade approved: ${name}.cube`);
+      if (selected === hue.id && !panelView) renderPanel();
+      return where;
+    },
+  });
 }
 function showView(v) {
   panelView = v;
@@ -333,6 +376,10 @@ function renderPanel() {
     <p class="hint" id="modelNote">${esc(model.note)}</p>
     <label for="color">Color</label>
     <div class="colorrow"><input type="color" id="color" value="${esc(d.color)}"><button class="ghost" id="resetColor">Reset</button></div>
+    ${a.id === 'color' ? `<h3>Grade preview</h3>
+    ${hueDone()
+      ? '<p class="hint">Check the grade on a frame from your clips, tune it and approve it.</p><button class="ghost" id="openGrade">Open grade preview</button>'
+      : '<p class="hint">Opens here once Hue finishes a grade in the current job.</p>'}` : ''}
     <h3>Recent activity</h3>
     <ol class="mini">${a.activity.slice(0, 8).map((x) => `<li>${esc(x.text)}<time>${timeStr(x.t)}</time></li>`).join('') || '<li class="empty">Nothing yet</li>'}</ol>
     <h3>Notes</h3>
@@ -341,6 +388,7 @@ function renderPanel() {
     <ol class="mini">${a.commits.slice(0, 6).map((c) => `<li><code>${esc(c.hash)}</code> ${esc(c.msg)}</li>`).join('') || '<li class="empty">None yet</li>'}</ol>
     <p class="hint">Notes and commits are simulated in test mode. Click a note to read it.</p>`;
   $('#back').onclick = backToFeed;
+  $('#openGrade')?.addEventListener('click', showGrade);
   p.querySelectorAll('[data-note]').forEach((b) => b.addEventListener('click', () => showView({ note: b.dataset.note, from: a.id })));
   $('#model').onchange = (e) => {
     d.model = e.target.value;
@@ -496,9 +544,9 @@ function setMode(m, remember = true) {
   document.body.dataset.mode = m;
   if (remember && settings.mode !== m) { settings.mode = m; save(); }
   graph.visible = m === 'graph';
-  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  document.querySelectorAll('button[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m));
 }
-document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+document.querySelectorAll('button[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 function setSpeed(n) {
   clock.speed = n;
   document.querySelectorAll('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.speed === n));
