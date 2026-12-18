@@ -223,6 +223,7 @@ function ribbon(curve, width, segs = 120) {
 // curling off one side. The reels spin, the film runs and the whole thing bobs.
 function filmEmblem(chromeMat) {
   const group = new THREE.Group();
+  group.scale.setScalar(0.85);
   const tilt = new THREE.Group();
   tilt.rotation.x = -0.55; // lean back so it faces the overhead camera
   group.add(tilt);
@@ -245,7 +246,7 @@ function filmEmblem(chromeMat) {
   const capGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.34, 32);
   capGeo.rotateX(Math.PI / 2);
 
-  const reels = [-2.3, 2.3].map((x) => {
+  const reels = [-1.45, 1.45].map((x) => {
     const r = new THREE.Group();
     r.position.x = x;
     const disc = new THREE.Mesh(reelGeo, chromeMat);
@@ -262,10 +263,10 @@ function filmEmblem(chromeMat) {
     color: '#ffffff', map, alphaMap: alpha, alphaTest: 0.5, metalness: 1, roughness: 0.12,
     clearcoat: 1, envMapIntensity: 1.6, side: THREE.DoubleSide,
   });
-  map.repeat.set(9, 1); alpha.repeat.set(9, 1);
+  map.repeat.set(7, 1); alpha.repeat.set(7, 1);
 
   // Loop wrapping round both reels (a stadium shape) plus a curling tail.
-  const ry = R + 0.12, rx = 2.3;
+  const ry = R + 0.12, rx = 1.45;
   const loopPts = [];
   for (let i = 0; i <= 24; i++) { const a = Math.PI / 2 - (i / 24) * Math.PI; loopPts.push(new THREE.Vector3(rx + Math.cos(a) * ry, Math.sin(a) * ry, 0.02)); }
   for (let i = 0; i <= 24; i++) { const a = -Math.PI / 2 - (i / 24) * Math.PI; loopPts.push(new THREE.Vector3(-rx + Math.cos(a) * ry, Math.sin(a) * ry, 0.02)); }
@@ -275,14 +276,13 @@ function filmEmblem(chromeMat) {
 
   const tailMat = filmMat.clone();
   tailMat.map = map.clone(); tailMat.alphaMap = alpha.clone();
-  tailMat.map.repeat.set(4, 1); tailMat.alphaMap.repeat.set(4, 1);
+  tailMat.map.repeat.set(2.5, 1); tailMat.alphaMap.repeat.set(2.5, 1);
   tailMat.map.needsUpdate = tailMat.alphaMap.needsUpdate = true;
   const tail = new THREE.CatmullRomCurve3([
     new THREE.Vector3(rx + ry, 0, 0.02),
-    new THREE.Vector3(rx + ry + 0.8, -0.7, 0.3),
-    new THREE.Vector3(rx + ry + 0.4, -1.6, 0.5),
-    new THREE.Vector3(rx + ry + 1.3, -2.0, 0.4),
-    new THREE.Vector3(rx + ry + 2.0, -1.4, 0.2),
+    new THREE.Vector3(rx + ry + 0.5, -0.6, 0.3),
+    new THREE.Vector3(rx + ry + 0.2, -1.4, 0.5),
+    new THREE.Vector3(rx + ry + 0.8, -1.8, 0.4),
   ]);
   tilt.add(new THREE.Mesh(ribbon(tail, 0.5, 80), tailMat));
 
@@ -416,6 +416,8 @@ export function buildWorld(renderer) {
     // Floating chrome film-reel emblem above the back wall, in place of a text label.
     const emblem = filmEmblem(silver);
     emblem.group.position.set(cx, 4.4, z0 - 1.2);
+    // Layer 1 is seen by the main camera only: no mirror reflection, no shadow.
+    emblem.group.traverse((o) => { o.layers.set(1); o.castShadow = false; });
     scene.add(emblem.group);
     emblems.push(emblem);
 

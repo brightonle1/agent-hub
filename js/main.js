@@ -27,6 +27,7 @@ world.V3 = THREE.Vector3;
 const { scene } = world;
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 300);
+camera.layers.enable(1); // floating emblems live on layer 1
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.minPolarAngle = 0.15;
