@@ -127,6 +127,40 @@ function mirror(w, d, x, y, z) {
   return m;
 }
 
+// Clean emblem for the back of each screen: a simple line icon in the
+// agent's color over a small, quiet role name.
+function emblemTexture(role, color) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 226;
+  const x = c.getContext('2d');
+  x.fillStyle = '#0d1016';
+  x.beginPath(); x.roundRect(6, 6, 500, 214, 34); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = 3; x.stroke();
+  x.save();
+  x.translate(256, 96);
+  x.strokeStyle = color; x.fillStyle = color; x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.shadowColor = color; x.shadowBlur = 18;
+  const circ = (cx, cy, r, fill) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); fill ? x.fill() : x.stroke(); };
+  const line = (...p) => { x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); };
+  switch (role) {
+    case 'Analyzer': circ(-10, -8, 34); line(16, 18, 44, 46); break;
+    case 'Clipping': circ(-28, 30, 16); circ(28, 30, 16); line(-18, 18, 30, -50); line(18, 18, -30, -50); break;
+    case 'Titles': line(-44, -40, 44, -40); line(0, -40, 0, 46); line(-22, 46, 22, 46); break;
+    case 'Transitions': x.strokeRect(-56, -36, 64, 64); x.globalAlpha = 0.55; x.fillRect(-8, -12, 64, 64); break;
+    case 'Audio': [-48, -24, 0, 24, 48].forEach((bx, i) => { const h = [22, 46, 64, 40, 26][i]; line(bx, -h / 2, bx, h / 2); }); break;
+    default: x.globalAlpha = 0.85; circ(-20, -12, 28); circ(20, -12, 28); circ(0, 22, 28);
+  }
+  x.restore();
+  x.fillStyle = '#b9c1cf';
+  x.font = '500 30px Inter, sans-serif';
+  x.textAlign = 'center';
+  x.fillText(role, 256, 192);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 export function buildWorld(renderer) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0a0c11');
@@ -244,26 +278,13 @@ export function buildWorld(renderer) {
     title.position.set(cx, 0.02, z1 + 1.0);
     scene.add(title);
 
-    // Huddle table in the middle where agents swarm.
-    const table = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.1, 48), silver);
-    table.position.set(cx, 0.9, cz); table.castShadow = true;
-    scene.add(table);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.35, 0.8, 24), silver);
-    leg.position.set(cx, 0.5, cz);
-    scene.add(leg);
-    const holo = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.9, 40, 1, true), new THREE.MeshBasicMaterial({ color: s.color, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }));
-    holo.position.set(cx, 1.4, cz);
-    scene.add(holo);
-
-    const huddle = (i, n) => {
-      const a = (i / n) * Math.PI * 2;
-      return V(cx + Math.cos(a) * 2.3, cz + Math.sin(a) * 2.3);
-    };
-
+    // Two rows of desks. Each agent stands behind its desk facing the viewer,
+    // with its screen turned toward it and a clean emblem on the screen's back.
+    const ROW_Z = { back: cz - 2.2, front: cz + 3.4 };
+    const aisleZ = cz + 0.3;
     for (const a of s.agents) {
-      const [dx, side] = a.desk;
-      const sgn = side === 'n' ? -1 : 1;
-      const deskZ = (side === 'n' ? z0 : z1) - sgn * 0.9;
+      const [dx, row] = a.desk;
+      const deskZ = ROW_Z[row];
       const desk = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.1, 1.0), silver);
       desk.position.set(dx, 0.95, deskZ); desk.castShadow = true; desk.receiveShadow = true;
       scene.add(desk);
@@ -272,79 +293,83 @@ export function buildWorld(renderer) {
         l.position.set(dx + lx, 0.55, deskZ);
         scene.add(l);
       }
-      const trim = new THREE.MeshBasicMaterial({ color: a.color });
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.03, 0.04), silver);
-      edge.position.set(dx, 0.95, deskZ - sgn * 0.5);
-      scene.add(edge);
-
+      const monZ = deskZ + 0.3;
+      // Screen assembly, leaned back so its emblem faces up toward the camera.
+      const screen = new THREE.Group();
+      screen.position.set(dx, 1.0, monZ);
+      screen.rotation.x = -0.5;
+      scene.add(screen);
       const monitorMat = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffffff', emissiveMap: monitorTexture(a.role, a.color), emissiveIntensity: 0.45 });
-      const mon = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.0), monitorMat);
-      mon.position.set(dx, 1.65, deskZ + sgn * 0.25);
-      mon.rotation.y = side === 'n' ? 0 : Math.PI;
-      scene.add(mon);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, 0.06), silver);
-      back.position.set(dx, 1.65, deskZ + sgn * 0.29);
-      scene.add(back);
-      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), silver);
-      stand.position.set(dx, 1.12, deskZ + sgn * 0.29);
-      scene.add(stand);
+      const mon = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.72), monitorMat);
+      mon.position.set(0, 0.44, -0.035);
+      mon.rotation.y = Math.PI; // screen faces the agent
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.82, 0.06), silver);
+      back.position.set(0, 0.44, 0);
+      back.castShadow = true;
+      const plateMat = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffffff', emissiveMap: emblemTexture(a.role, a.color), emissiveIntensity: 0.9, transparent: true });
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 0.69), plateMat);
+      plate.position.set(0, 0.44, 0.032);
+      const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 12), silver);
+      hinge.rotation.z = Math.PI / 2;
+      hinge.position.y = 0.03;
+      screen.add(mon, back, plate, hinge);
 
-      const plate = textPlane(a.role, { w: 2.6, h: 0.55, size: 150, color: '#1d222c' });
-      plate.position.set(dx, 0.16, deskZ - sgn * 2.7);
-      scene.add(plate);
-
+      const standZ = deskZ - 1.1;
+      const lane = row === 'back'
+        ? [V(dx - 2.25, standZ), V(dx - 2.25, aisleZ)]
+        : [V(dx, aisleZ)];
       stations[a.id] = {
-        stand: V(dx, deskZ - sgn * 1.05),
-        face: V(dx, deskZ + sgn * 2),
+        stand: V(dx, standZ),
+        face: V(dx, deskZ + 3),
+        lane,
         monitorMat,
-        trim,
+        plateMat,
       };
     }
 
     sectors.push({
       def: s,
-      doorIn: V(s.door[0] + 1.2, s.door[1]),
+      doorIn: V(s.door[0] + 1.2, aisleZ),
+      aisleZ,
+      backZone: ROW_Z.back + 0.6,
       doorOut: V(s.door[0] - 1.0, s.door[1]),
       hubEdge: V(4.2, s.door[1]),
-      table: V(cx, cz),
-      huddle,
     });
   }
 
   // Spots around the leader where visiting agents stand.
   const leaderSpot = (i, n) => {
-    const a = (i - (n - 1) / 2) * 0.42;
-    return V(Math.cos(a) * 2.1, Math.sin(a) * 2.1);
+    const a = (i - (n - 1) / 2) * 0.5;
+    return V(Math.cos(a) * 2.7, Math.sin(a) * 2.7);
   };
 
   return { scene, stations, sectors, leaderSpot, glowRing, leaderPos: V(LEADER.pos[0], LEADER.pos[1]) };
 }
 
-// Waypoints between two points, routed through the door and corridor when
-// crossing between the hub and a room, and around the huddle table inside.
+// Waypoints between two points. Inside the room, agents use the aisle
+// between the two rows of desks (back-row agents step through the gap beside
+// their desk); between the room and the hub they go through the door and corridor.
 export function route(world, sector, from, to) {
   const inRoom = (p) => p.x > sector.def.door[0];
-  const pts = [];
-  const around = (a, b) => {
-    const t = sector.table;
-    const ab = b.clone().sub(a);
-    const len2 = ab.lengthSq() || 1;
-    const k = Math.max(0, Math.min(1, t.clone().sub(a).dot(ab) / len2));
-    const near = a.clone().addScaledVector(ab, k);
-    const off = near.clone().sub(t);
-    if (off.length() < 2.0) {
-      if (off.length() < 0.01) off.set(0, 0, 1);
-      off.y = 0;
-      return [t.clone().add(off.normalize().multiplyScalar(2.6))];
+  const lane = (p) => {
+    for (const st of Object.values(world.stations)) {
+      if (st.stand.distanceTo(p) < 0.3) return st.lane.map((v) => v.clone());
     }
-    return [];
+    if (p.z < sector.backZone) {
+      // Somewhere in the back row: step to the nearest gap, then the aisle.
+      const gaps = [...new Set(Object.values(world.stations).filter((st) => st.lane.length > 1).map((st) => st.lane[0].x))];
+      const gx = gaps.reduce((b, g) => (Math.abs(g - p.x) < Math.abs(b - p.x) ? g : b), gaps[0]);
+      return [new THREE.Vector3(gx, 0, p.z), new THREE.Vector3(gx, 0, sector.aisleZ)];
+    }
+    return [new THREE.Vector3(p.x, 0, sector.aisleZ)];
   };
+  const pts = [];
   if (inRoom(from) && inRoom(to)) {
-    pts.push(...around(from, to), to);
-  } else if (inRoom(from) && !inRoom(to)) {
-    pts.push(...around(from, sector.doorIn), sector.doorIn, sector.doorOut, sector.hubEdge, to);
-  } else if (!inRoom(from) && inRoom(to)) {
-    pts.push(sector.hubEdge, sector.doorOut, sector.doorIn, ...around(sector.doorIn, to), to);
+    pts.push(...lane(from), ...lane(to).reverse(), to);
+  } else if (inRoom(from)) {
+    pts.push(...lane(from), sector.doorIn, sector.doorOut, sector.hubEdge, to);
+  } else if (inRoom(to)) {
+    pts.push(sector.hubEdge, sector.doorOut, sector.doorIn, ...lane(to).reverse(), to);
   } else {
     pts.push(to);
   }

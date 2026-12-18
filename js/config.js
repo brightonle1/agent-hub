@@ -32,7 +32,8 @@ export const LEADER = {
 };
 
 // Each sector branches off the hub. `center` and `size` are in world units (x, z).
-// Desk `side` is the wall the desk sits against: 'n' (north, -z) or 's' (south, +z).
+// Desks sit in two rows, 'back' and 'front', all facing the viewer (+z).
+// The x value is the desk's position along the row.
 export const SECTORS = [
   {
     id: 'video',
@@ -42,17 +43,17 @@ export const SECTORS = [
     size: [16, 12],
     door: [9, 0],
     agents: [
-      { id: 'analyzer', name: 'Scout', role: 'Analyzer', color: '#7fd1ff', model: 'claude-haiku-5-5', desk: [12, 'n'],
+      { id: 'analyzer', name: 'Scout', role: 'Analyzer', color: '#7fd1ff', model: 'claude-haiku-5-5', desk: [13, 'back'],
         desc: 'Watches the raw footage, logs scenes, speakers and best moments, and runs the final QC pass.' },
-      { id: 'clipping', name: 'Snip', role: 'Clipping', color: '#ff6b6b', model: 'claude-sonnet-5-5', desk: [17, 'n'],
+      { id: 'clipping', name: 'Snip', role: 'Clipping', color: '#ff6b6b', model: 'claude-sonnet-5-5', desk: [17.5, 'back'],
         desc: 'Cuts the raw footage down to selects and builds the rough cut.' },
-      { id: 'titles', name: 'Marquee', role: 'Titles', color: '#ffd166', model: 'claude-sonnet-5-5', desk: [22, 'n'],
+      { id: 'titles', name: 'Marquee', role: 'Titles', color: '#ffd166', model: 'claude-sonnet-5-5', desk: [22, 'back'],
         desc: 'Writes and places titles, lower thirds and captions.' },
-      { id: 'transitions', name: 'Fade', role: 'Transitions', color: '#b388ff', model: 'claude-opus-5-5', desk: [12, 's'],
+      { id: 'transitions', name: 'Fade', role: 'Transitions', color: '#b388ff', model: 'claude-opus-5-5', desk: [13, 'front'],
         desc: 'Chooses and times transitions between cuts so the edit flows.' },
-      { id: 'audio', name: 'Echo', role: 'Audio', color: '#5eead4', model: 'claude-sonnet-5-5', desk: [17, 's'],
+      { id: 'audio', name: 'Echo', role: 'Audio', color: '#5eead4', model: 'claude-sonnet-5-5', desk: [17.5, 'front'],
         desc: 'Levels dialogue, cleans noise, and lays in music and effects.' },
-      { id: 'color', name: 'Hue', role: 'Color grading', color: '#ff8fd8', model: 'claude-sonnet-5-5', desk: [22, 's'],
+      { id: 'color', name: 'Hue', role: 'Color grading', color: '#ff8fd8', model: 'claude-sonnet-5-5', desk: [22, 'front'],
         desc: 'Matches shots and applies the grade and look.' },
     ],
   },

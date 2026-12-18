@@ -144,7 +144,6 @@ export class Agent {
     this.glowMat.color.set(c);
     this.trimMat.color.set(c).lerp(new THREE.Color('#ffffff'), 0.45);
     this.ring.material.color.set(c);
-    if (this.home?.trim) this.home.trim.color.set(c);
   }
 
   // Swap the built-in bot for a loaded 3D model (see CHARACTER in config.js).
@@ -285,6 +284,8 @@ export class Agent {
       const m = this.home.monitorMat;
       const want = this.mode === 'work' ? 1.6 + Math.sin(t * 6) * 0.2 : 0.45;
       m.emissiveIntensity += (want - m.emissiveIntensity) * Math.min(1, dt * 4);
+      const pm = this.home.plateMat;
+      if (pm) pm.emissiveIntensity += ((this.mode === 'work' ? 1.5 : 0.9) - pm.emissiveIntensity) * Math.min(1, dt * 4);
     }
     this.ring.rotation.z += dt;
   }

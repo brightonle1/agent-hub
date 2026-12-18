@@ -65,18 +65,22 @@ export function startSim(ctx) {
     const selects = ctx.note(cl, `${slug}/selects.md`, [analysis]);
     ctx.feed(cl, `Rough cut ready with selects`);
 
-    // 3. Swarm at the huddle table to plan the polish pass.
+    // 3. Swarm: the whole crew heads to the leader at once to plan the polish pass.
     ctx.stage(3);
     const crew = ['clipping', 'titles', 'transitions', 'audio', 'color'].map(A);
-    ctx.feed(cl, 'Called a swarm at the huddle table');
-    await Promise.all(crew.map((a, i) => goTo(a, sector.huddle(i + 0.5, crew.length), 'Joining the swarm')));
-    crew.forEach((a) => { a.faceTo(sector.table); a.status = 'Swarm: planning the polish pass'; });
-    for (let i = 0; i < crew.length; i++) {
-      await wait(0.5);
-      ctx.handoff(crew[i], crew[(i + 1) % crew.length], 'plan');
+    ctx.feed(L, 'Called the crew in for a swarm');
+    await Promise.all(crew.map((a, i) => goTo(a, world.leaderSpot(i, crew.length), 'Heading to the leader')));
+    crew.forEach((a) => { a.faceTo(L.pos); a.status = 'Swarm: planning the polish pass'; });
+    L.status = 'Swarm: assigning the polish pass';
+    for (const a of crew) {
+      L.faceTo(a.pos);
+      await wait(0.45);
+      ctx.handoff(L, a, 'plan');
     }
-    await wait(1.2);
-    ctx.note(cl, `${slug}/swarm-plan.md`, [selects], crew.map((a) => a.id));
+    await wait(1.0);
+    L.faceTo(sector.doorOut);
+    L.status = 'Watching the floor';
+    ctx.note(L, `${slug}/swarm-plan.md`, [selects], crew.map((a) => a.id));
 
     // 4. Everyone polishes in parallel.
     ctx.stage(4);
