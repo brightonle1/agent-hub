@@ -69,6 +69,7 @@ function addAgent(def, sector, scale, home) {
   const d = { ...def, model: p.model || def.model, color: p.color || def.color };
   const a = new Agent(d, sector, scale);
   a.home = home;
+  for (const m of [a.mat, a.trimMat, a.eyeMat]) m.envMap = world.liquid;
   a.group.position.copy(home.stand);
   a.faceTo(home.face);
   scene.add(a.group);

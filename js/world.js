@@ -299,6 +299,39 @@ function filmEmblem(chromeMat) {
   };
 }
 
+// High-contrast "liquid metal" surroundings used only for the agents' chrome:
+// a near-black sky cut by bright white bands at many angles, so every curve
+// of a bot shows sharp black-and-white reflections like poured mercury.
+function liquidEnv() {
+  const env = new THREE.Scene();
+  const geo = new THREE.SphereGeometry(50, 64, 32);
+  const col = [];
+  const pos = geo.attributes.position;
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) / 50;
+    const k = y > 0 ? 0.08 + Math.pow(y, 3) * 0.9 : 0.35 + y * 0.3;
+    c.setRGB(k, k * 1.02, k * 1.06);
+    col.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  env.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const white = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(6), side: THREE.DoubleSide });
+  const bands = [
+    [0, 8, -40, 0, 0, 80, 3], [0, 3, 40, 0, 0, 80, 2], [-40, 12, 0, 0.3, Math.PI / 2, 70, 2.5],
+    [40, 18, 5, -0.4, -Math.PI / 2, 70, 1.5], [20, 30, 25, 0.9, -0.8, 50, 2], [-25, 24, -20, -0.7, 0.6, 45, 1.2],
+    [0, 38, 0, Math.PI / 2, 0, 30, 6], [-30, -6, 30, 0.2, 2.3, 60, 1.5],
+  ];
+  for (const [x, y, z, rz, ry, w, h] of bands) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), white);
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    m.rotateZ(rz + ry * 0.3);
+    env.add(m);
+  }
+  return env;
+}
+
 export function buildWorld(renderer) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#d7dbe2');
@@ -306,6 +339,7 @@ export function buildWorld(renderer) {
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(studioEnv(), 0.02).texture;
+  const liquid = pmrem.fromScene(liquidEnv(), 0).texture;
 
   scene.add(new THREE.HemisphereLight('#b8c6ff', '#1a1420', 0.6));
   const sun = new THREE.DirectionalLight('#ffffff', 1.6);
@@ -492,7 +526,7 @@ export function buildWorld(renderer) {
     return V(hx + Math.cos(a) * LEADER_RING, hz + Math.sin(a) * LEADER_RING);
   };
 
-  return { scene, stations, sectors, leaderSpot, glowRing, emblems, leaderPos: V(LEADER.pos[0], LEADER.pos[1]) };
+  return { scene, liquid, stations, sectors, leaderSpot, glowRing, emblems, leaderPos: V(LEADER.pos[0], LEADER.pos[1]) };
 }
 
 // Waypoints between two points. Inside the room, agents use the aisle

@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 
-// An original chunky bean bot: tinted chrome shell, big oval dark-glass
-// face screen with LED eyes, a glowing bezel, an antenna, mitten fists and short legs.
+// An original chunky bean bot in liquid-metal chrome: one seamless mirror
+// shell with two small black-chrome eyes, an antenna, mitten fists and short legs.
+// The agent's color is only a light tint on the silver, so it still reads as metal.
+const SILVER = new THREE.Color('#eef1f5');
+export const tint = (c, k = 0.3) => SILVER.clone().lerp(new THREE.Color(c), k);
 function chrome(color) {
   return new THREE.MeshPhysicalMaterial({
-    color, metalness: 1, roughness: 0.015, clearcoat: 1, clearcoatRoughness: 0.01, envMapIntensity: 1.9,
+    color: tint(color), metalness: 1, roughness: 0.0, clearcoat: 1, clearcoatRoughness: 0.0, envMapIntensity: 1.6,
   });
 }
 
@@ -30,12 +33,13 @@ export class Agent {
     g.userData.agentId = def.id;
 
     this.mat = chrome(def.color);
-    if (def.id === 'leader') { this.mat.envMapIntensity = 2.2; this.mat.roughness = 0.01; }
+    if (def.id === 'leader') { this.mat.envMapIntensity = 1.9; }
     const glass = new THREE.MeshPhysicalMaterial({ color: 0x11151d, metalness: 1, roughness: 0.08, clearcoat: 1 });
     this.glowMat = new THREE.MeshBasicMaterial({ color: def.color });
     // Polished, lighter chrome for the face rim and antenna tip.
-    this.trimMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(def.color).lerp(new THREE.Color('#ffffff'), 0.45), metalness: 1, roughness: 0.02, clearcoat: 1, envMapIntensity: 1.7 });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    this.trimMat = new THREE.MeshPhysicalMaterial({ color: tint(def.color, 0.75), metalness: 1, roughness: 0.0, clearcoat: 1, envMapIntensity: 1.8 });
+    const eyeMat = new THREE.MeshPhysicalMaterial({ color: '#0c0d10', metalness: 1, roughness: 0.02, clearcoat: 1, envMapIntensity: 1.4 });
+    this.eyeMat = eyeMat;
 
     const body = new THREE.Group();
     this.body = body;
@@ -60,17 +64,19 @@ export class Agent {
     const bezel = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), this.trimMat);
     bezel.scale.set(0.46, 0.41, 0.5);
     bezel.position.set(0, 1.42, 0.06);
+    bezel.visible = false;
     body.add(bezel);
     const face = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), glass);
     face.scale.set(0.41, 0.36, 0.535);
     face.position.set(0, 1.42, 0.06);
+    face.visible = false;
     body.add(face);
-    this.procedural.push(bezel, face);
 
     this.eyes = [];
     for (const x of [-0.12, 0.12]) {
       const eye = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.09, 4, 12), eyeMat);
-      eye.position.set(x, 1.45, 0.575);
+      eye.position.set(x, 1.45, 0.49);
+      eye.scale.z = 0.7;
       body.add(eye);
       this.eyes.push(eye);
       this.procedural.push(eye);
@@ -143,7 +149,8 @@ export class Agent {
     this.def.color = c;
     this.mat.color.set(c);
     this.glowMat.color.set(c);
-    this.trimMat.color.set(c).lerp(new THREE.Color('#ffffff'), 0.45);
+    this.mat.color.copy(tint(c));
+    this.trimMat.color.copy(tint(c, 0.75));
     this.ring.material.color.set(c);
   }
 
