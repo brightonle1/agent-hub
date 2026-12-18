@@ -1,0 +1,5 @@
+# Your local hub data (state and notes vault) stays on your computer.
+/data/
+node_modules/
+.DS_Store
+*.tmp

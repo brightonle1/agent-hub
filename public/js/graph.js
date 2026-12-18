@@ -46,6 +46,26 @@ export class Graph {
 
   setColor(id, color) { const n = this.nodes.get(id); if (n) n.color = color; }
 
+  removeNode(id) {
+    this.nodes.delete(id);
+    for (const [k, e] of this.edges) if (e.a === id || e.b === id) this.edges.delete(k);
+  }
+
+  // Plain data for saving; layout positions are rebuilt on load.
+  toJSON() {
+    return {
+      nodes: [...this.nodes.values()].map((n) => [n.id, n.label, n.type, n.color]),
+      edges: [...this.edges.values()].map((e) => [e.a, e.b, e.kind, e.w]),
+    };
+  }
+  load(data) {
+    for (const [id, label, type, color] of data?.nodes || []) this.addNode(id, label, type, color);
+    for (const [a, b, kind, w] of data?.edges || []) {
+      if (!this.nodes.has(a) || !this.nodes.has(b)) continue;
+      this.addEdge(a, b, kind).w = w || 1;
+    }
+  }
+
   shown(n) { return n.type === 'agent' || n.type === 'leader' || this.filter[n.type]; }
 
   step() {

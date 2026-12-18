@@ -76,12 +76,3 @@ export const TEST_JOBS = [
   'Highlight reel from the stream',
   'Travel montage with music',
 ];
-
-// Per-agent overrides (model, color) are saved in this browser.
-const KEY = 'agenthub.v1';
-export function loadPrefs() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || { agents: {} }; } catch { return { agents: {} }; }
-}
-export function savePrefs(p) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {}
-}
