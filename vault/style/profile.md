@@ -4,8 +4,8 @@ What the agents have learned so far. Every agent reads this before it starts, an
 Sources: finished videos 003, 005 and 006; the timeline for 006 (`cooking06_cut.fcpxml`); the raw clips in `Movies/Vlogs/cooking/cooking_06`.
 
 ## Camera and format
-- Shot on a DJI camera: 3840×2160 at 29.97 fps, HEVC, standard (bt709) colour, not log.
-- Edited on a 2880×2160 (4:3) timeline, a centre crop of the 16:9 frame. Episode 003 is 1440×1080 at 23.976.
+- Shot on a DJI Osmo Pocket 3 in **D-Log M**: 3840×2160 at 29.97 fps, HEVC. The file metadata says bt709, so don't trust that tag.
+- Edited and posted at **4:3, 2880×2160** (bin confirmed). It's a centre crop of the 16:9 frame. Episode 003 is 1440×1080 at 23.976.
 - Final export is H.264 .mov with 24-bit PCM audio. Named `NNNvXX.mov`, where NNN is the episode and XX the version.
 
 ## Cutting (Snip)
@@ -30,11 +30,13 @@ Sources: finished videos 003, 005 and 006; the timeline for 006 (`cooking06_cut.
 - Small episode number underneath (`003`, `005`), plus an optional subtitle line (`w/ miso carrots & rustic mash`).
 - Fusion comp: Template text → Displace, driven by FastNoise, with seethe `floor(time/4.5)*0.8`. That gives a stepped, hand-drawn boil.
 - The intro clip has a keyframed crop-top wipe reveal.
-- To do: get the node text and the font name.
+- Font **Ugly Dave** Regular, size 0.1535, character spacing 0.945, colour #EDFCE2 (0.929, 0.988, 0.886), with a soft glow (thickness 0.0063, softness 1).
+- FastNoise: detail 0.24, contrast 1.13, scale 17.2. Displace: XY type, refraction 0.05/0.05, strength 0.06.
+- Source comp: `title/title-source.setting`. Reusable template: `title/Cooking Title.setting`.
 
 ## Colour (Hue)
 - Warm, moody tungsten look on dark wood and steel. Rich reds and oranges, deep shadows.
-- To do: get the LUT export or before/after stills.
+- `color/grade-0348.cube`: a 33-point LUT that Resolve generated from clip 0348. It converts D-Log M to Rec.709 and includes bin's node adjustments.
+- Check on the 006 hero shot (`color/lut-check-006.jpg`, left to right: raw, raw + LUT, final). The LUT gets close, but the final is warmer, more saturated and has more contrast. So either there are per-shot tweaks or a timeline-level grade on top. Cause (bin): a node has **Key Output Gain 2.00**, which Generate LUT doesn't fully bake in. Doubling the LUT's effect (raw + 2·(LUT − raw)) gets the warmth right but is still dimmer and flatter than the final. Plan: fit a LUT straight from matched raw→final frame pairs, so it captures everything.
 
 ## Open questions
-- Is the TikTok post 4:3 or cropped to 9:16?

@@ -1,0 +1,81 @@
+{
+	Tools = ordered() {
+		FastNoise1 = FastNoise {
+			ExtentSet = true,
+			Inputs = {
+				GlobalOut = Input { Value = 500, },
+				Width = Input { Value = 2880, },
+				Height = Input { Value = 2160, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				Detail = Input { Value = 0.24, },
+				Contrast = Input { Value = 1.13, },
+				XScale = Input { Value = 17.2, },
+				Seethe = Input {
+					Value = 2.4,
+					Expression = "floor(time/4.5)*0.8",
+				}
+			},
+			ViewInfo = OperatorInfo { Pos = { 388, -5.36364 } },
+		},
+		Displace1 = Displace {
+			Inputs = {
+				Type = Input { Value = 1, },
+				XRefraction = Input { Value = 0.05, },
+				YRefraction = Input { Value = 0.05, },
+				RefractionStrength = Input { Value = 0.06, },
+				Input = Input {
+					SourceOp = "Template",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "FastNoise1",
+					Source = "Output",
+				}
+			},
+			ViewInfo = OperatorInfo { Pos = { 387.333, 37.6667 } },
+		},
+		MediaOut1 = MediaOut {
+			Inputs = {
+				Index = Input { Value = "0", },
+				Input = Input {
+					SourceOp = "Displace1",
+					Source = "Output",
+				}
+			},
+			ViewInfo = OperatorInfo { Pos = { 525.333, 45.8182 } },
+		},
+		Template = TextPlus {
+			ExtentSet = true,
+			CtrlWZoom = false,
+			Inputs = {
+				Softness2 = Input {
+					Value = Number {
+						Value = 1
+					},
+				},
+				Thickness2 = Input {
+					Value = Number {
+						Value = 0.0063
+					},
+				},
+				GlobalOut = Input { Value = 500, },
+				Width = Input { Value = 2880, },
+				Height = Input { Value = 2160, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				CharacterSpacing = Input { Value = 0.945, },
+				Red1 = Input { Value = 0.929411764705882, },
+				Green1 = Input { Value = 0.988235294117647, },
+				Blue1 = Input { Value = 0.886274509803922, },
+				StyledText = Input { Value = "Shakshuka", },
+				Font = Input { Value = "Ugly Dave", },
+				Style = Input { Value = "Regular", },
+				Size = Input { Value = 0.1535, },
+				VerticalJustificationNew = Input { Value = 3, },
+				HorizontalJustificationNew = Input { Value = 3, }
+			},
+			ViewInfo = OperatorInfo { Pos = { 220, 49.5 } },
+			Version = 1
+		}
+	}
+}
