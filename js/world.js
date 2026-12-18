@@ -324,6 +324,7 @@ export function buildWorld(renderer) {
   const silver = new THREE.MeshPhysicalMaterial({ color: '#f2f4f7', metalness: 1, roughness: 0.015, clearcoat: 1, clearcoatRoughness: 0.01, envMapIntensity: 2 });
   const silverFloor = new THREE.MeshPhysicalMaterial({ color: '#b4bac4', metalness: 1, roughness: 0.07, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.2 });
   // White chrome ground: bright, polished, with soft streaks from the studio lights.
+  const darkChrome = new THREE.MeshPhysicalMaterial({ color: '#2b3038', metalness: 1, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.8 });
   const darkFloor = new THREE.MeshPhysicalMaterial({ color: '#f6f7fa', metalness: 1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.3 });
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), darkFloor);
@@ -405,13 +406,21 @@ export function buildWorld(renderer) {
       [cx, z0, w, wallT], [cx, z1, w, wallT], [x1, cz, wallT, d],
       [x0, z0 + (d / 2 - 1.6) / 2, wallT, d / 2 - 1.6], [x0, z1 - (d / 2 - 1.6) / 2, wallT, d / 2 - 1.6],
     ];
+    // Dark mirror-chrome walls with a bright rounded chrome rail on top and a
+    // thin glowing baseline, so the room edge pops against the white floor.
     for (const [wx, wz, ww, wd] of walls) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(ww, wallH, wd), silver);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(ww, wallH, wd), darkChrome);
       wall.position.set(wx, wallH / 2 + 0.14, wz); wall.castShadow = true; wall.receiveShadow = true;
       scene.add(wall);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.02, 0.05, wd + 0.02), accent);
-      top.position.set(wx, wallH + 0.16, wz);
-      scene.add(top);
+      const len = Math.max(ww, wd);
+      const rail = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, len, 8, 20), silver);
+      rail.rotation.set(ww > wd ? 0 : Math.PI / 2, 0, ww > wd ? Math.PI / 2 : 0);
+      rail.position.set(wx, wallH + 0.2, wz);
+      rail.castShadow = true;
+      scene.add(rail);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.12, 0.08, wd + 0.12), silver);
+      base.position.set(wx, 0.18, wz);
+      scene.add(base);
     }
 
     // Floating chrome film-reel emblem above the back wall, in place of a text label.
