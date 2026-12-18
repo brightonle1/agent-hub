@@ -1,8 +1,8 @@
 # Agent Hub
 
 A 3D overhead office where AI agents work together. The **Leader** (orchestrator)
-sits on the hub in the middle, and sectors branch off it. The first sector is the
-**Video editing room**, with six agents:
+stands on the hub in the middle, and sectors branch off it. The first sector is the
+**Video editing room**, with seven agents:
 
 | Agent | Role | Default model |
 |---|---|---|
@@ -10,11 +10,12 @@ sits on the hub in the middle, and sectors branch off it. The first sector is th
 | Snip | Clipping (selects, rough cut) | Sonnet 5.5 |
 | Marquee | Titles, lower thirds, captions | Sonnet 5.5 |
 | Fade | Transitions | Opus 5.5 |
-| Echo | Audio | Sonnet 5.5 |
+| Echo | Captions | Haiku 5.5 |
+| Drop | TikTok posting (simulated) | Sonnet 5.5 |
 | Hue | Color grading | Sonnet 5.5 |
 
 Everything runs in **test mode**: a simulated pipeline (Brief → Analyze → Clip →
-Swarm → Polish → QC → Sign-off) drives the agents so you can see how they hand
+Swarm → Polish → QC → Sign-off → Post) drives the agents so you can see how they hand
 work to each other. No footage is edited yet.
 
 ## Use it

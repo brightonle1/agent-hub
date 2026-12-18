@@ -4,7 +4,7 @@
 import { route } from './world.js';
 import { TEST_JOBS } from './config.js';
 
-export const STAGES = ['Brief', 'Analyze', 'Clip', 'Swarm', 'Polish', 'QC', 'Sign-off'];
+export const STAGES = ['Brief', 'Analyze', 'Clip', 'Swarm', 'Polish', 'QC', 'Sign-off', 'Post'];
 
 export function startSim(ctx) {
   const { agents, world, wait } = ctx;
@@ -15,9 +15,9 @@ export function startSim(ctx) {
 
   const goHome = (a, status = 'Back to desk') => {
     const h = a.home;
-    return a.walk(route(world, sector, a.pos, h.stand), status).then(() => { a.faceTo(h.face); a.idle(); });
+    return a.walk(route(world, sector, a.pos, h.stand, a.laneOff), status).then(() => { a.faceTo(h.face); a.idle(); });
   };
-  const goTo = (a, to, status) => a.walk(route(world, sector, a.pos, to), status);
+  const goTo = (a, to, status) => a.walk(route(world, sector, a.pos, to, a.laneOff), status);
   const atDesk = async (a, sec, status) => {
     a.faceTo(a.home.face);
     a.log(status);
@@ -33,7 +33,7 @@ export function startSim(ctx) {
     ctx.stage(0);
     L.status = `New job: ${name}`;
     ctx.feed(L, `Received test job "${name}" and split it into tasks`);
-    L.log(`Planned ${slug}: analyze, clip, titles, transitions, audio, color, QC`);
+    L.log(`Planned ${slug}: analyze, clip, titles, transitions, captions, color, QC, post`);
     const brief = ctx.note(L, `${slug}/brief.md`, [job]);
 
     // 1. Analyzer fetches the brief from the leader.
@@ -67,9 +67,10 @@ export function startSim(ctx) {
 
     // 3. Swarm: the whole crew heads to the leader at once to plan the polish pass.
     ctx.stage(3);
-    const crew = ['clipping', 'titles', 'transitions', 'audio', 'color'].map(A);
+    const crew = ['clipping', 'titles', 'transitions', 'captions', 'color'].map(A);
     ctx.feed(L, 'Called the crew in for a swarm');
-    await Promise.all(crew.map((a, i) => goTo(a, world.leaderSpot(i, crew.length), 'Heading to the leader')));
+    // Leave a beat apart so they file through the door one by one.
+    await Promise.all(crew.map((a, i) => wait(i * 0.45).then(() => goTo(a, world.leaderSpot(i, crew.length), 'Heading to the leader'))));
     crew.forEach((a) => { a.faceTo(L.pos); a.status = 'Swarm: planning the polish pass'; });
     L.status = 'Swarm: assigning the polish pass';
     for (const a of crew) {
@@ -87,11 +88,12 @@ export function startSim(ctx) {
     const jobs = [
       ['titles', 4, 'Writing titles and lower thirds', 'titles.md', 'Titles and lower thirds placed'],
       ['transitions', 6, 'Timing transitions between cuts', 'transitions.md', 'Transitions set on every cut'],
-      ['audio', 5, 'Levelling dialogue and laying music', 'audio-mix.md', 'Dialogue levelled and music in'],
+      ['captions', 4.5, 'Transcribing and timing captions', 'captions.srt.md', 'Captions timed to every line'],
       ['color', 5.5, 'Matching shots and grading', 'grade.md', 'Shots matched and graded'],
     ];
-    const outs = await Promise.all(jobs.map(async ([id, sec, status, file, done]) => {
+    const outs = await Promise.all(jobs.map(async ([id, sec, status, file, done], i) => {
       const a = A(id);
+      await wait(i * 0.45);
       await goHome(a);
       await atDesk(a, sec * (0.8 + Math.random() * 0.5), status);
       const n = ctx.note(a, `${slug}/${file}`, [selects]);
@@ -99,11 +101,11 @@ export function startSim(ctx) {
       a.idle('Done, waiting');
       return n;
     }));
-    goHome(cl, 'Back to desk');
+    wait(jobs.length * 0.45).then(() => goHome(cl, 'Back to desk'));
 
     // 5. Analyzer collects everything for QC.
     ctx.stage(5);
-    for (const id of ['titles', 'transitions', 'audio', 'color']) {
+    for (const id of ['titles', 'transitions', 'captions', 'color']) {
       const a = A(id);
       await goTo(an, a.home.stand.clone().add(new world.V3(-1.1, 0, 0)), `Collecting from ${a.def.name}`);
       an.faceTo(a.pos);
@@ -114,7 +116,7 @@ export function startSim(ctx) {
     await goHome(an);
     await atDesk(an, 3.5, 'Running the QC pass');
     const qc = ctx.note(an, `${slug}/qc.md`, outs);
-    ctx.feed(an, 'QC passed: sync, levels and titles checked');
+    ctx.feed(an, 'QC passed: sync, captions and titles checked');
 
     // 6. Deliver to the leader for sign-off.
     ctx.stage(6);
@@ -124,9 +126,25 @@ export function startSim(ctx) {
     await L.work(2.2, 'Reviewing and signing off', ctx.clock);
     ctx.commit(L, `Render ${slug} v1 (${name})`, [qc]);
     ctx.feed(L, `Signed off "${name}"`);
+    goHome(an);
+
+    // 7. Drop picks up the render and posts it to TikTok (simulated).
+    ctx.stage(7);
+    const tk = A('tiktok');
+    await goTo(tk, world.leaderSpot(3, 6), 'Picking up the final render');
+    tk.faceTo(L.pos); L.faceTo(tk.pos);
+    ctx.handoff(L, tk, 'final render');
+    await wait(0.6);
     L.status = 'Waiting for the next job';
+    L.faceTo(sector.doorOut);
+    await goHome(tk);
+    await atDesk(tk, 4, 'Cutting 9:16, writing caption and hashtags');
+    const post = ctx.note(tk, `${slug}/tiktok-post.md`, [qc]);
+    tk.status = 'Posting to TikTok (simulated)';
+    await wait(1.2);
+    ctx.feed(tk, `Posted "${name}" to TikTok (simulated)`);
+    tk.idle();
     ctx.finishJob(job);
-    await goHome(an);
   }
 
   (async () => {

@@ -36,8 +36,8 @@ controls.maxDistance = 75;
 controls.screenSpacePanning = false;
 
 const VIEWS = {
-  hub: { target: [8, 0, 0], pos: [8, 34, 30] },
-  video: { target: [17, 0, 0.5], pos: [17, 20, 17] },
+  hub: { target: [10, 0, 0], pos: [10, 37, 33] },
+  video: { target: [19, 0, 0.5], pos: [19, 22, 19] },
   leader: { target: [0, 0, 0], pos: [0, 12, 12] },
 };
 let camAnim = null;
@@ -86,7 +86,11 @@ const leader = addAgent(LEADER, null, 1.35, {
   face: new THREE.Vector3(10, 0, 0),
 });
 for (const s of SECTORS) {
-  for (const def of s.agents) addAgent(def, s, 1, world.stations[def.id]);
+  s.agents.forEach((def, i) => {
+    const a = addAgent(def, s, 1, world.stations[def.id]);
+    // Each agent gets its own lane in the aisle so walkers don't stack up.
+    a.laneOff = (i - (s.agents.length - 1) / 2) * 0.42;
+  });
 }
 
 if (CHARACTER.url) {
@@ -320,6 +324,28 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') $('#back')?.click();
 });
 
+// Keep agents from walking through each other: anyone closer than a body
+// width gets nudged apart. Agents working at their desks hold their spot.
+const all = [...agents.values()];
+function separate(dt) {
+  if (!dt) return;
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      const r = ((a.id === 'leader' || b.id === 'leader') ? 1.8 : 1.45);
+      const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d >= r) continue;
+      const nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0;
+      const push = (r - d) * Math.min(1, dt * 10);
+      const fa = a.mode === 'work' || a.id === 'leader' ? 0 : 1, fb = b.mode === 'work' || b.id === 'leader' ? 0 : 1;
+      const tot = fa + fb || 1;
+      a.pos.x -= nx * push * fa / tot; a.pos.z -= nz * push * fa / tot;
+      b.pos.x += nx * push * fb / tot; b.pos.z += nz * push * fb / tot;
+    }
+  }
+}
+
 // ---------- Loop ----------
 const v = new THREE.Vector3();
 let last = performance.now();
@@ -331,6 +357,7 @@ function frame(now) {
 
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= clock.t) { timers[i].r(); timers.splice(i, 1); }
   for (const a of agents.values()) a.update(dt, clock);
+  separate(dt);
   updateFx(dt);
   world.glowRing.material.opacity = 0.4 + Math.sin(now / 600) * 0.15;
 

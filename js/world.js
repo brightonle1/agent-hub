@@ -53,6 +53,15 @@ function monitorTexture(role, color) {
       for (let i = 0; i < 256; i += 3) { const a = Math.sin(i * 0.21) * Math.sin(i * 0.033) * 50; x.moveTo(i, 75 - a); x.lineTo(i, 75 + a); }
       x.stroke();
       break;
+    case 'Captions':
+      x.globalAlpha = 0.35; r(20, 20, 216, 80); x.globalAlpha = 1;
+      x.fillStyle = '#fff'; r(50, 112, 156, 10); r(80, 128, 96, 10);
+      break;
+    case 'TikTok posting':
+      x.strokeRect(100, 12, 56, 126);
+      x.beginPath(); x.moveTo(120, 55); x.lineTo(142, 75); x.lineTo(120, 95); x.closePath(); x.fill();
+      r(106, 128, 30, 4);
+      break;
     default:
       [[70, 75], [128, 75], [186, 75]].forEach(([a, b], i) => {
         x.beginPath(); x.arc(a, b, 26, 0, Math.PI * 2); x.stroke();
@@ -147,7 +156,8 @@ function emblemTexture(role, color) {
     case 'Clipping': circ(-28, 30, 16); circ(28, 30, 16); line(-18, 18, 30, -50); line(18, 18, -30, -50); break;
     case 'Titles': line(-44, -40, 44, -40); line(0, -40, 0, 46); line(-22, 46, 22, 46); break;
     case 'Transitions': x.strokeRect(-56, -36, 64, 64); x.globalAlpha = 0.55; x.fillRect(-8, -12, 64, 64); break;
-    case 'Audio': [-48, -24, 0, 24, 48].forEach((bx, i) => { const h = [22, 46, 64, 40, 26][i]; line(bx, -h / 2, bx, h / 2); }); break;
+    case 'Captions': x.beginPath(); x.roundRect(-58, -42, 116, 74, 16); x.stroke(); line(-34, -14, 34, -14); line(-22, 8, 22, 8); line(-10, 32, -24, 50); break;
+    case 'TikTok posting': x.beginPath(); x.roundRect(-30, -50, 60, 100, 12); x.stroke(); line(0, 22, 0, -24); line(-16, -8, 0, -24, 16, -8); break;
     default: x.globalAlpha = 0.85; circ(-20, -12, 28); circ(20, -12, 28); circ(0, 22, 28);
   }
   x.restore();
@@ -315,13 +325,10 @@ export function buildWorld(renderer) {
       screen.add(mon, back, plate, hinge);
 
       const standZ = deskZ - 1.1;
-      const lane = row === 'back'
-        ? [V(dx - 2.25, standZ), V(dx - 2.25, aisleZ)]
-        : [V(dx, aisleZ)];
       stations[a.id] = {
         stand: V(dx, standZ),
+        gapX: row === 'back' ? dx - 2.25 : null,
         face: V(dx, deskZ + 3),
-        lane,
         monitorMat,
         plateMat,
       };
@@ -339,8 +346,8 @@ export function buildWorld(renderer) {
 
   // Spots around the leader where visiting agents stand.
   const leaderSpot = (i, n) => {
-    const a = (i - (n - 1) / 2) * 0.5;
-    return V(Math.cos(a) * 2.7, Math.sin(a) * 2.7);
+    const a = (i - (n - 1) / 2) * 0.62;
+    return V(Math.cos(a) * 3.2, Math.sin(a) * 3.2);
   };
 
   return { scene, stations, sectors, leaderSpot, glowRing, leaderPos: V(LEADER.pos[0], LEADER.pos[1]) };
@@ -349,27 +356,32 @@ export function buildWorld(renderer) {
 // Waypoints between two points. Inside the room, agents use the aisle
 // between the two rows of desks (back-row agents step through the gap beside
 // their desk); between the room and the hub they go through the door and corridor.
-export function route(world, sector, from, to) {
+export function route(world, sector, from, to, off = 0) {
   const inRoom = (p) => p.x > sector.def.door[0];
+  const az = sector.aisleZ + off;
+  const V3 = (x, z) => new THREE.Vector3(x, 0, z);
   const lane = (p) => {
     for (const st of Object.values(world.stations)) {
-      if (st.stand.distanceTo(p) < 0.3) return st.lane.map((v) => v.clone());
+      if (st.stand.distanceTo(p) < 0.3) return st.gapX != null ? [V3(st.gapX, p.z), V3(st.gapX, az)] : [V3(p.x, az)];
     }
     if (p.z < sector.backZone) {
       // Somewhere in the back row: step to the nearest gap, then the aisle.
-      const gaps = [...new Set(Object.values(world.stations).filter((st) => st.lane.length > 1).map((st) => st.lane[0].x))];
+      const gaps = Object.values(world.stations).filter((st) => st.gapX != null).map((st) => st.gapX);
       const gx = gaps.reduce((b, g) => (Math.abs(g - p.x) < Math.abs(b - p.x) ? g : b), gaps[0]);
-      return [new THREE.Vector3(gx, 0, p.z), new THREE.Vector3(gx, 0, sector.aisleZ)];
+      return [V3(gx, p.z), V3(gx, az)];
     }
-    return [new THREE.Vector3(p.x, 0, sector.aisleZ)];
+    return [V3(p.x, az)];
   };
+  // Each agent keeps its own lane through the door and corridor too.
+  const doorIn = V3(sector.doorIn.x, az), doorOut = V3(sector.doorOut.x, sector.doorOut.z + off * 0.8);
+  const hubEdge = V3(sector.hubEdge.x, sector.hubEdge.z + off * 0.8);
   const pts = [];
   if (inRoom(from) && inRoom(to)) {
     pts.push(...lane(from), ...lane(to).reverse(), to);
   } else if (inRoom(from)) {
-    pts.push(...lane(from), sector.doorIn, sector.doorOut, sector.hubEdge, to);
+    pts.push(...lane(from), doorIn, doorOut, hubEdge, to);
   } else if (inRoom(to)) {
-    pts.push(sector.hubEdge, sector.doorOut, sector.doorIn, ...lane(to).reverse(), to);
+    pts.push(hubEdge, doorOut, doorIn, ...lane(to).reverse(), to);
   } else {
     pts.push(to);
   }
