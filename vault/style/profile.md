@@ -17,6 +17,14 @@ Sources: finished videos 003, 005 and 006; the timeline for 006 (`cooking06_cut.
 - The last shot is the longest, about 1.9 s, on the finished dish or the hero bite.
 - Each raw take gives one or more short moments. Snip picks the action peaks (a toss, a pour, a dip) rather than the start of a take.
 
+### Snip v1 picking rules (learned from 006)
+- About 90% of bin's picks land on an **audio spike** (top 10% loudness in that take): knife hits, pours, sizzle. Picks are also **sharper than the take's median** and avoid whip pans.
+- One to three moments per take, at least 15 s apart, in recording order. Takes under 2 s are skipped.
+- Opener: the calmest, sharpest flat-lay, usually shot on an earlier day. 1.43 s, then 0.93 s from the same take.
+- Stutter run: six samples about 1.5 s apart from a steady stretch of the longest take. Five are 0.1 s and the last is 0.23 s.
+- Hero: a sharp, steady moment in the last 15% of the final take, held 1.9 s.
+- v1 score on 006: about 6 of bin's 12 moments matched within 5 s, with the opener, the hero and the plating all right. It missed bin's 0344, 0348 and 0349 choices, and used takes 0343 and 0347, which bin skipped.
+
 ## Framing
 - Slight punch-ins on most shots, between 1.01× and 1.25×, with small horizontal reframes.
 

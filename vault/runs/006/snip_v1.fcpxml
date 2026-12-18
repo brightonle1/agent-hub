@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.10">
+<resources>
+<format id="r0" name="FFVideoFormatRateUndefined" width="2880" height="2160" frameDuration="1001/30000s"/>
+<format id="r1" name="FFVideoFormat3840x2160p2997" width="3840" height="2160" frameDuration="1001/30000s"/>
+<asset id="r2" name="DJI_20261211220420_0341_D.MP4" start="2507761256/30000s" duration="2448446/30000s" hasVideo="1" hasAudio="1" format="r1" audioSources="1" audioChannels="2"><media-rep kind="original-media" src="file:///Users/brightonle/Movies/Vlogs/cooking/cooking_06/DJI_20261211220420_0341_D.MP4"/></asset>
+<asset id="r3" name="DJI_20261213225230_0343_D.MP4" start="2645643/30000s" duration="897897/30000s" hasVideo="1" hasAudio="1" format="r1" audioSources="1" audioChannels="2"><media-rep kind="original-media" src="file:///Users/brightonle/Movies/Vlogs/cooking/cooking_06/DJI_20261213225230_0343_D.MP4"/></asset>
+<asset id="r4" name="DJI_20261213225351_0344_D.MP4" start="5061056/30000s" duration="4338334/30000s" hasVideo="1" hasAudio="1" format="r1" audioSources="1" audioChannels="2"><media-rep kind="original-media" src="file:///Users/brightonle/Movies/Vlogs/cooking/cooking_06/DJI_20261213225351_0344_D.MP4"/></asset>
+<asset id="r5" name="DJI_20261213225725_0345_D.MP4" start="11491480/30000s" duration="966966/30000s" hasVideo="1" hasAudio="1" format="r1" audioSources="1" audioChannels="2"><media-rep kind="original-media" src="file:///Users/brightonle/Movies/Vlogs/cooking/cooking_06/DJI_20261213225725_0345_D.MP4"/></asset>
+<asset id="r6" name="DJI_20261213230919_0346_D.MP4" start="32901869/30000s" duration="3643640/30000s" hasVideo="1" hasAudio="1" format="r1" audioSources="1" audioChannels="2"><media-rep kind="original-media" src="file:///Users/brightonle/Movies/Vlogs/cooking/cooking_06/DJI_20261213230919_0346_D.MP4"/></asset>
+<asset id="r7" name="DJI_20261213231219_0347_D.MP4" start="38322284/30000s" duration="833833/30000s" hasVideo="1" hasAudio="1" format="r1" audioSources="1" audioChannels="2"><media-rep kind="original-media" src="file:///Users/brightonle/Movies/Vlogs/cooking/cooking_06/DJI_20261213231219_0347_D.MP4"/></asset>
+<asset id="r8" name="DJI_20261213231452_0348_D.MP4" start="42907865/30000s" duration="14662648/30000s" hasVideo="1" hasAudio="1" format="r1" audioSources="1" audioChannels="2"><media-rep kind="original-media" src="file:///Users/brightonle/Movies/Vlogs/cooking/cooking_06/DJI_20261213231452_0348_D.MP4"/></asset>
+<asset id="r9" name="DJI_20261213233037_0349_D.MP4" start="71256185/30000s" duration="6929923/30000s" hasVideo="1" hasAudio="1" format="r1" audioSources="1" audioChannels="2"><media-rep kind="original-media" src="file:///Users/brightonle/Movies/Vlogs/cooking/cooking_06/DJI_20261213233037_0349_D.MP4"/></asset>
+<asset id="r10" name="DJI_20261213233828_0350_D.MP4" start="85366281/30000s" duration="8546538/30000s" hasVideo="1" hasAudio="1" format="r1" audioSources="1" audioChannels="2"><media-rep kind="original-media" src="file:///Users/brightonle/Movies/Vlogs/cooking/cooking_06/DJI_20261213233828_0350_D.MP4"/></asset>
+</resources>
+<library><event name="Snip"><project name="Shakshuka (Snip v1)">
+<sequence format="r0" duration="344344/30000s" tcStart="0s" tcFormat="DF">
+<spine>
+<asset-clip ref="r2" name="DJI_20261211220420_0341_D.MP4 [open]" offset="0/30000s" start="2509773266/30000s" duration="43043/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r2" name="DJI_20261211220420_0341_D.MP4 [open]" offset="43043/30000s" start="2509683176/30000s" duration="28028/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r3" name="DJI_20261213225230_0343_D.MP4 [cut]" offset="71071/30000s" start="3126123/30000s" duration="18018/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r4" name="DJI_20261213225351_0344_D.MP4 [cut]" offset="89089/30000s" start="5901896/30000s" duration="18018/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r5" name="DJI_20261213225725_0345_D.MP4 [cut]" offset="107107/30000s" start="12182170/30000s" duration="18018/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r6" name="DJI_20261213230919_0346_D.MP4 [cut]" offset="125125/30000s" start="33592559/30000s" duration="18018/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r7" name="DJI_20261213231219_0347_D.MP4 [cut]" offset="143143/30000s" start="38682644/30000s" duration="18018/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r8" name="DJI_20261213231452_0348_D.MP4 [cut]" offset="161161/30000s" start="51638587/30000s" duration="18018/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r8" name="DJI_20261213231452_0348_D.MP4 [cut]" offset="179179/30000s" start="52329277/30000s" duration="13013/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r8" name="DJI_20261213231452_0348_D.MP4 [cut]" offset="192192/30000s" start="54608554/30000s" duration="18018/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r8" name="DJI_20261213231452_0348_D.MP4 [stutter]" offset="210210/30000s" start="54188134/30000s" duration="3003/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r8" name="DJI_20261213231452_0348_D.MP4 [stutter]" offset="213213/30000s" start="54236182/30000s" duration="3003/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r8" name="DJI_20261213231452_0348_D.MP4 [stutter]" offset="216216/30000s" start="54284230/30000s" duration="3003/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r8" name="DJI_20261213231452_0348_D.MP4 [stutter]" offset="219219/30000s" start="54332278/30000s" duration="3003/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r8" name="DJI_20261213231452_0348_D.MP4 [stutter]" offset="222222/30000s" start="54380326/30000s" duration="3003/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r8" name="DJI_20261213231452_0348_D.MP4 [stutter]" offset="225225/30000s" start="54428374/30000s" duration="7007/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r9" name="DJI_20261213233037_0349_D.MP4 [cut]" offset="232232/30000s" start="72217145/30000s" duration="18018/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r9" name="DJI_20261213233037_0349_D.MP4 [cut]" offset="250250/30000s" start="77919842/30000s" duration="13013/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r10" name="DJI_20261213233828_0350_D.MP4 [cut]" offset="263263/30000s" start="85486401/30000s" duration="24024/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+<asset-clip ref="r10" name="DJI_20261213233828_0350_D.MP4 [hero]" offset="287287/30000s" start="93170077/30000s" duration="57057/30000s" format="r1" tcFormat="DF"><adjust-transform scale="1.05 1.05"/></asset-clip>
+</spine>
+</sequence></project></event></library>
+</fcpxml>
