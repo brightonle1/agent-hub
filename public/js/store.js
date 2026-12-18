@@ -13,7 +13,7 @@ const LEGACY_KEY = 'agenthub.v1'; // per-agent prefs from before the app had a s
 
 export async function openStore() {
   try {
-    const r = await fetch('api/health', { cache: 'no-store' });
+    const r = await fetch('api/health', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
     const h = r.ok && (await r.json());
     if (h?.app === 'agent-hub') return new ServerStore(h);
   } catch {}

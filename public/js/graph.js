@@ -44,6 +44,15 @@ export class Graph {
     return ne;
   }
 
+  // A live handoff (its tube is up in the office): drawn as a glowing tube
+  // here too, with a light that runs from sender to receiver on each pass.
+  setLive(a, b, live, what) {
+    const e = this.edges.get([a, b].sort().join('|') + '|h');
+    if (!e) return;
+    e.live = live;
+    if (live) { e.from = a; e.to = b; e.what = what; e.sent = performance.now(); }
+  }
+
   setColor(id, color) { const n = this.nodes.get(id); if (n) n.color = color; }
 
   removeNode(id) {
@@ -128,6 +137,35 @@ export class Graph {
       const fresh = Math.max(0, 1 - (now - e.pulse) / 2500);
       const dim = hov && !(near.has(e.a) && near.has(e.b));
       x.globalAlpha = dim ? 0.08 : 1;
+      if (e.kind === 'handoff' && e.live) {
+        const f = this.nodes.get(e.from) || a, t = this.nodes.get(e.to) || b;
+        const g = x.createLinearGradient(f.x, f.y, t.x, t.y);
+        g.addColorStop(0, f.color); g.addColorStop(1, t.color);
+        x.setLineDash([]);
+        // chrome tube wall, then a glowing core
+        x.lineCap = 'round';
+        x.strokeStyle = 'rgba(225,232,245,.32)'; x.lineWidth = 7;
+        x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke();
+        x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1;
+        x.beginPath(); x.moveTo(a.x, a.y - 2.6); x.lineTo(b.x, b.y - 2.6); x.stroke();
+        x.strokeStyle = g; x.lineWidth = 2.2; x.shadowColor = f.color; x.shadowBlur = 8;
+        x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke();
+        x.shadowBlur = 0;
+        const k = (now - e.sent) / 1100;
+        if (k >= 0 && k <= 1) {
+          const px = f.x + (t.x - f.x) * k, py = f.y + (t.y - f.y) * k;
+          const glow = x.createRadialGradient(px, py, 0, px, py, 10);
+          glow.addColorStop(0, 'rgba(255,255,255,1)'); glow.addColorStop(0.35, f.color); glow.addColorStop(1, 'rgba(0,0,0,0)');
+          x.fillStyle = glow;
+          x.beginPath(); x.arc(px, py, 10, 0, Math.PI * 2); x.fill();
+        }
+        if (e.what && !dim) {
+          x.font = '500 10px Inter, sans-serif'; x.textAlign = 'center';
+          x.fillStyle = 'rgba(232,236,244,.85)';
+          x.fillText(e.what, (a.x + b.x) / 2, (a.y + b.y) / 2 - 7);
+        }
+        continue;
+      }
       if (e.kind === 'handoff') {
         x.setLineDash([5, 5]);
         x.lineWidth = Math.min(1 + e.w * 0.5, 5) / view.k * view.k;

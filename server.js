@@ -6,6 +6,10 @@
 //   data/state.json   hub state: agent models and colors, jobs, activity, graph
 //   data/vault/       every note the agents write, as Markdown you can open in Obsidian
 //
+// It also reads, and never changes, your clips in ~/Movies/Vlogs (or the folder
+// in AGENT_HUB_MEDIA), for previews. The style vault in ./vault (LUTs, the
+// style profile) is read, and approved grades are written to vault/style/color/approved.
+//
 // Listens on 127.0.0.1 only, so nothing outside this computer can reach it.
 //
 //   node server.js            start on http://127.0.0.1:4321
@@ -17,12 +21,17 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
+import { createReadStream } from 'node:fs';
+import os from 'node:os';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const DATA = path.resolve(process.env.AGENT_HUB_DATA || path.join(ROOT, 'data'));
 const VAULT = path.join(DATA, 'vault');
 const STATE = path.join(DATA, 'state.json');
+const MEDIA = path.resolve(process.env.AGENT_HUB_MEDIA || path.join(os.homedir(), 'Movies', 'Vlogs'));
+const STYLE = path.join(ROOT, 'vault', 'style');
+const VIDEO_EXT = new Set(['.mp4', '.mov', '.m4v']);
 const HOST = '127.0.0.1';
 const FIRST_PORT = Number(process.env.PORT) || 4321;
 const MAX_BODY = 8 * 1024 * 1024;
@@ -42,6 +51,12 @@ const TYPES = {
   '.glb': 'model/gltf-binary',
   '.gltf': 'model/gltf+json',
   '.md': 'text/markdown; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.cube': 'text/plain; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
 };
 
@@ -92,12 +107,42 @@ function vaultPath(rel) {
   return full.startsWith(VAULT + path.sep) ? full : null;
 }
 
+// Resolve a relative path inside a base folder, or null if it would leave it.
+function inside(base, rel) {
+  if (rel.split(/[\\/]/).some((p) => p === '..')) return null;
+  const full = path.resolve(base, rel);
+  return full === base || full.startsWith(base + path.sep) ? full : null;
+}
+
+// Stream a file with Range support, so videos can seek.
+async function streamFile(req, res, file) {
+  const st = await fs.stat(file);
+  if (!st.isFile()) return send(res, 404, { error: 'Not a file' });
+  const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  let start = 0, end = st.size - 1, status = 200;
+  if (range && (range[1] || range[2])) {
+    start = range[1] ? Number(range[1]) : Math.max(0, st.size - Number(range[2]));
+    end = range[1] && range[2] ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;
+    if (start > end || start >= st.size) {
+      res.writeHead(416, { 'Content-Range': `bytes */${st.size}` });
+      return res.end();
+    }
+    status = 206;
+  }
+  const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' };
+  if (status === 206) headers['Content-Range'] = `bytes ${start}-${end}/${st.size}`;
+  res.writeHead(status, headers);
+  if (req.method === 'HEAD') return res.end();
+  createReadStream(file, { start, end }).pipe(res);
+}
+
 async function api(req, res, url) {
   if (!allowed(req)) return send(res, 403, { error: 'Forbidden' });
   const route = url.pathname.slice('/api/'.length);
 
   if (route === 'health' && req.method === 'GET') {
-    return send(res, 200, { ok: true, app: 'agent-hub', version: VERSION, dataDir: DATA, vaultDir: VAULT });
+    return send(res, 200, { ok: true, app: 'agent-hub', version: VERSION, dataDir: DATA, vaultDir: VAULT, mediaDir: MEDIA, styleDir: STYLE });
   }
 
   if (route === 'state') {
@@ -114,6 +159,51 @@ async function api(req, res, url) {
     if (req.method === 'DELETE') {
       await fs.rm(STATE, { force: true });
       return send(res, 200, { ok: true });
+    }
+  }
+
+  // Your clips, read only. ?dir= is relative to the media folder.
+  if (route === 'media/list' && req.method === 'GET') {
+    const rel = url.searchParams.get('dir') || '';
+    const dir = inside(MEDIA, rel);
+    if (!dir) return send(res, 400, { error: 'Bad folder' });
+    let entries;
+    try { entries = await fs.readdir(dir, { withFileTypes: true }); }
+    catch (e) { if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return send(res, 200, { root: MEDIA, dir: rel, missing: true, dirs: [], files: [] }); throw e; }
+    const dirs = [], files = [];
+    for (const d of entries) {
+      if (d.name.startsWith('.')) continue;
+      if (d.isDirectory()) dirs.push(d.name);
+      else if (VIDEO_EXT.has(path.extname(d.name).toLowerCase())) {
+        const st = await fs.stat(path.join(dir, d.name));
+        files.push({ name: d.name, path: path.posix.join(rel, d.name), size: st.size });
+      }
+    }
+    dirs.sort(); files.sort((a, b) => a.name.localeCompare(b.name));
+    return send(res, 200, { root: MEDIA, dir: rel, dirs, files });
+  }
+  if (route.startsWith('media/file/') && (req.method === 'GET' || req.method === 'HEAD')) {
+    const file = inside(MEDIA, decodeURIComponent(route.slice('media/file/'.length)));
+    if (!file || !VIDEO_EXT.has(path.extname(file).toLowerCase())) return send(res, 400, { error: 'Bad clip path' });
+    try { return await streamFile(req, res, file); }
+    catch (e) { if (e.code === 'ENOENT') return send(res, 404, { error: 'No such clip' }); throw e; }
+  }
+
+  // The style vault: read anything in it; write only approved grades.
+  if (route.startsWith('style/')) {
+    const rel = decodeURIComponent(route.slice('style/'.length));
+    const file = inside(STYLE, rel);
+    if (!file || file === STYLE) return send(res, 400, { error: 'Bad style path' });
+    if (req.method === 'GET') {
+      try { return await streamFile(req, res, file); }
+      catch (e) { if (e.code === 'ENOENT') return send(res, 404, { error: 'Not found' }); throw e; }
+    }
+    if (req.method === 'PUT') {
+      if (!/^color\/approved\/[\w.-]+\.(cube|md)$/.test(rel)) return send(res, 400, { error: 'Only approved grades can be saved here' });
+      const body = await readBody(req);
+      if (typeof body?.text !== 'string') return send(res, 400, { error: 'Expected { text }' });
+      await writeAtomic(file, body.text);
+      return send(res, 200, { ok: true, path: path.relative(ROOT, file) });
     }
   }
 
@@ -187,6 +277,7 @@ server.on('listening', async () => {
   const u = `http://127.0.0.1:${port}`;
   console.log(`\n  Agent Hub is running at ${u}`);
   console.log(`  Your data is saved in ${DATA}`);
+  console.log(`  Clips for previews are read from ${MEDIA}`);
   console.log('  Press Ctrl+C to stop.\n');
   if (process.argv.includes('--open')) openBrowser(u);
 });

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { LEADER, SECTORS, MODELS, CHARACTER } from './config.js';
 import { openStore } from './store.js';
+import { openGrade } from './grade.js';
+import { Links } from './links.js';
 import {
   createPersistence, MAX_JOBS_IN_GRAPH, serializeAgents, restoreAgents, serializeFeed, restoreFeed,
   serializeJobs, restoreJobs, jobNote, agentNote, workNote,
@@ -19,13 +21,33 @@ const timeStr = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-di
 
 // ---------- Renderer, camera, controls ----------
 const stage = $('#stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
-stage.prepend(renderer.domElement);
+// Without WebGL (graphics acceleration off, or a blocked GPU) the 3D office
+// can't draw, but the sim, panels and Graph view still run.
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+} catch (e) {
+  console.warn('3D view unavailable:', e);
+  renderer = null;
+}
+const gl = !!renderer;
+const view3d = gl ? renderer.domElement : document.createElement('canvas');
+stage.prepend(view3d);
+if (!gl) {
+  document.body.classList.add('no-gl');
+  const msg = document.createElement('div');
+  msg.id = 'noGl';
+  msg.innerHTML = `<div><b>The 3D office can't draw in this browser</b>
+    <p>It needs WebGL, which is turned off here. In Chrome, open Settings, then System, turn on
+    <i>Use graphics acceleration when available</i>, and relaunch Chrome. Safari works too.</p>
+    <p>Everything else still runs: the activity panel, agent settings and the Graph view.</p></div>`;
+  stage.append(msg);
+}
 
 const world = buildWorld(renderer);
 world.V3 = THREE.Vector3;
@@ -33,7 +55,7 @@ const { scene } = world;
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 300);
 camera.layers.enable(1); // floating emblems live on layer 1
-const controls = new OrbitControls(camera, renderer.domElement);
+const controls = new OrbitControls(camera, view3d);
 controls.enableDamping = true;
 controls.minPolarAngle = 0.15;
 controls.maxPolarAngle = 1.05;
@@ -57,7 +79,7 @@ controls.target.set(...VIEWS.hub.target);
 
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
-  renderer.setSize(w, h, false);
+  renderer?.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -125,36 +147,12 @@ const clock = { t: 0, speed: 1, paused: false };
 const timers = [];
 const wait = (sec) => new Promise((r) => timers.push({ at: clock.t + sec, r }));
 
-// Handoff effects: a glowing packet arcs from one agent to another.
-const fx = [];
-const packetGeo = new THREE.SphereGeometry(0.14, 16, 12);
-function handoffFx(a, b) {
-  const m = new THREE.Mesh(packetGeo, new THREE.MeshBasicMaterial({ color: a.def.color }));
-  const lineMat = new THREE.LineBasicMaterial({ color: a.def.color, transparent: true, opacity: 0.8 });
-  const line = new THREE.Line(new THREE.BufferGeometry(), lineMat);
-  scene.add(m, line);
-  fx.push({ m, line, a, b, t: 0 });
-}
-function updateFx(dt) {
-  for (let i = fx.length - 1; i >= 0; i--) {
-    const f = fx[i];
-    f.t += dt;
-    const k = Math.min(1, f.t / 0.9);
-    const p0 = f.a.pos.clone().setY(1.7), p1 = f.b.pos.clone().setY(1.7);
-    const p = p0.clone().lerp(p1, k);
-    p.y += Math.sin(k * Math.PI) * 1.2;
-    f.m.position.copy(p);
-    f.m.material.color.set(k < 0.5 ? f.a.def.color : f.b.def.color);
-    f.line.geometry.setFromPoints([p0, p1]);
-    f.line.material.opacity = Math.max(0, 0.8 - Math.max(0, f.t - 0.9) * 0.6);
-    f.m.visible = k < 1;
-    if (f.t > 2.3) {
-      scene.remove(f.m, f.line);
-      f.line.geometry.dispose(); f.line.material.dispose(); f.m.material.dispose();
-      fx.splice(i, 1);
-    }
-  }
-}
+// Handoffs: chrome tubes with a travelling light, kept until the crew goes to the leader.
+const links = new Links(scene, {
+  envMap: world.liquid,
+  labels: labelsEl,
+  onChange: (a, b, live, what) => graph.setLive(a, b, live, what),
+});
 
 // ---------- Feed, jobs, pipeline ----------
 const feed = restoreFeed(agents, saved.feed);
@@ -250,13 +248,14 @@ const ctx = {
     pushFeed(agent, `Simulated commit ${hash}: ${msg}`);
   },
   handoff(a, b, what) {
-    handoffFx(a, b);
     graph.addEdge(a.id, b.id, 'handoff');
+    links.send(a, b, what);
     a.log(`Handed ${what} to ${b.def.name}`);
     b.log(`Got ${what} from ${a.def.name}`);
     save();
   },
   feed(agent, text) { agent.log(text); pushFeed(agent, text); },
+  clearLinks() { links.clear(); },
 };
 
 // ---------- Panel ----------
@@ -270,6 +269,48 @@ function select(id) {
   for (const a of agents.values()) a.ring.visible = a.id === id;
   renderPanel();
   $('#panel').classList.add('open');
+  // Once Hue has finished a grade, clicking Hue opens the grade preview.
+  if (id === 'color' && hueDone()) showGrade();
+}
+
+// ---------- Grade preview (Hue) ----------
+const hueDone = () => agents.get('color').notes.some((n) => n.endsWith('/grade.md'));
+function showGrade() {
+  const hue = agents.get('color');
+  openGrade({
+    local: store.kind === 'local',
+    saved: settings.gradePreview,
+    onChange(st) { settings.gradePreview = st; save(); },
+    async onApprove({ name, cube, md }) {
+      let where;
+      if (store.kind === 'local') {
+        for (const [ext, text] of [['cube', cube], ['md', md]]) {
+          const r = await fetch(`api/style/color/approved/${name}.${ext}`, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+          });
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
+        }
+        where = `vault/style/color/approved/${name}.cube`;
+      } else {
+        const url = URL.createObjectURL(new Blob([cube], { type: 'text/plain' }));
+        const link = Object.assign(document.createElement('a'), { href: url, download: `${name}.cube` });
+        document.body.append(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        where = `${name}.cube to your downloads`;
+      }
+      const note = `grades/${name}.md`;
+      await persist.note(note, md);
+      graph.addNode(note, `${name}.md`, 'note', hue.def.color);
+      graph.addEdge(hue.id, note, 'authored');
+      hue.notes.unshift(note);
+      settings.notesWritten = (settings.notesWritten || 0) + 1;
+      $('#notes').textContent = settings.notesWritten;
+      hue.log(`Grade approved: ${name}.cube`);
+      pushFeed(hue, `Grade approved: ${name}.cube`);
+      if (selected === hue.id && !panelView) renderPanel();
+      return where;
+    },
+  });
 }
 function showView(v) {
   panelView = v;
@@ -313,6 +354,10 @@ function renderPanel() {
     <p class="hint" id="modelNote">${esc(model.note)}</p>
     <label for="color">Color</label>
     <div class="colorrow"><input type="color" id="color" value="${esc(d.color)}"><button class="ghost" id="resetColor">Reset</button></div>
+    ${a.id === 'color' ? `<h3>Grade preview</h3>
+    ${hueDone()
+      ? '<p class="hint">Check the grade on a frame from your clips, tune it and approve it.</p><button class="ghost" id="openGrade">Open grade preview</button>'
+      : '<p class="hint">Opens here once Hue finishes a grade in the current job.</p>'}` : ''}
     <h3>Recent activity</h3>
     <ol class="mini">${a.activity.slice(0, 8).map((x) => `<li>${esc(x.text)}<time>${timeStr(x.t)}</time></li>`).join('') || '<li class="empty">Nothing yet</li>'}</ol>
     <h3>Notes</h3>
@@ -321,6 +366,7 @@ function renderPanel() {
     <ol class="mini">${a.commits.slice(0, 6).map((c) => `<li><code>${esc(c.hash)}</code> ${esc(c.msg)}</li>`).join('') || '<li class="empty">None yet</li>'}</ol>
     <p class="hint">Notes and commits are simulated in test mode. Click a note to read it.</p>`;
   $('#back').onclick = backToFeed;
+  $('#openGrade')?.addEventListener('click', showGrade);
   p.querySelectorAll('[data-note]').forEach((b) => b.addEventListener('click', () => showView({ note: b.dataset.note, from: a.id })));
   $('#model').onchange = (e) => {
     d.model = e.target.value;
@@ -452,10 +498,10 @@ $('#dataBtn').onclick = () => (panelView === 'data' ? backToFeed() : showView('d
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let downAt = null;
-renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
-renderer.domElement.addEventListener('pointerup', (e) => {
+view3d.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+view3d.addEventListener('pointerup', (e) => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
-  const r = renderer.domElement.getBoundingClientRect();
+  const r = view3d.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObjects([...agents.values()].map((a) => a.group), true)[0];
@@ -472,13 +518,13 @@ document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('clic
   settings.view = b.dataset.view;
   save();
 }));
-function setMode(m) {
+function setMode(m, remember = true) {
   document.body.dataset.mode = m;
-  if (settings.mode !== m) { settings.mode = m; save(); }
+  if (remember && settings.mode !== m) { settings.mode = m; save(); }
   graph.visible = m === 'graph';
-  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  document.querySelectorAll('button[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m));
 }
-document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+document.querySelectorAll('button[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 function setSpeed(n) {
   clock.speed = n;
   document.querySelectorAll('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.speed === n));
@@ -545,7 +591,6 @@ function frame(now) {
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= clock.t) { timers[i].r(); timers.splice(i, 1); }
   for (const a of agents.values()) a.update(dt, clock);
   separate(dt);
-  updateFx(dt);
   for (const e of world.emblems) e.update(now / 1000);
   world.glowRing.material.opacity = 0.4 + Math.sin(now / 600) * 0.15;
 
@@ -558,7 +603,9 @@ function frame(now) {
   }
   controls.update();
 
-  if (document.body.dataset.mode !== 'graph') {
+  const showOffice = gl && document.body.dataset.mode !== 'graph';
+  links.update(dt, camera, stage.clientWidth, stage.clientHeight, showOffice);
+  if (showOffice) {
     renderer.render(scene, camera);
     const w = stage.clientWidth, h = stage.clientHeight;
     for (const a of agents.values()) {
@@ -590,7 +637,7 @@ if (settings.view && VIEWS[settings.view]) {
   document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === settings.view));
 }
 if (settings.panelOpen === false) $('#panel').classList.remove('open');
-setMode(settings.mode === 'graph' ? 'graph' : 'office');
+setMode(settings.mode === 'graph' || !gl ? 'graph' : 'office', false);
 resize();
 requestAnimationFrame(frame);
 $('#loading')?.remove();

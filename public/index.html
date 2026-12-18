@@ -74,6 +74,15 @@
   </aside>
 </main>
 
+<script>
+  // If startup fails, say why on the page instead of leaving "Loading the hub…" up.
+  function hubFail(msg) {
+    var el = document.getElementById('loading');
+    if (el) el.innerHTML = '<div class="fail"><b>Agent Hub could not start</b><p></p><small>Try reloading. If it keeps happening, this message helps find the cause.</small></div>', el.querySelector('p').textContent = msg;
+  }
+  addEventListener('error', function (e) { hubFail(e.message || String(e.error)); });
+  addEventListener('unhandledrejection', function (e) { hubFail(String(e.reason && e.reason.message || e.reason)); });
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
