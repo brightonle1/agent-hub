@@ -37,9 +37,9 @@ controls.maxDistance = 75;
 controls.screenSpacePanning = false;
 
 const VIEWS = {
-  hub: { target: [9, 0, 0], pos: [9, 33, 30] },
+  hub: { target: [5, 2, 0], pos: [5, 40, 40] },
   video: { target: [17, 0, 0.3], pos: [17, 19, 16.5] },
-  leader: { target: [0, 0, 0], pos: [0, 12, 12] },
+  leader: { target: [-5.5, 6, 0], pos: [-5.5, 20, 32] },
 };
 let camAnim = null;
 function goView(name) {
@@ -82,9 +82,9 @@ function addAgent(def, sector, scale, home) {
   return a;
 }
 
-const leader = addAgent(LEADER, null, 1.35, {
+const leader = addAgent(LEADER, null, 6.75, {
   stand: world.leaderPos.clone(),
-  face: new THREE.Vector3(0, 0, 10), // faces the viewer
+  face: new THREE.Vector3(LEADER.pos[0], 0, 20), // faces the viewer
 });
 for (const s of SECTORS) {
   s.agents.forEach((def, i) => {
@@ -334,7 +334,7 @@ function separate(dt) {
     for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j];
       if (a.ghost > 0 || b.ghost > 0) continue;
-      const r = ((a.id === 'leader' || b.id === 'leader') ? 1.8 : 1.45);
+      const r = ((a.id === 'leader' || b.id === 'leader') ? 5.4 : 1.45);
       const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
       const d = Math.hypot(dx, dz);
       if (d >= r) continue;
@@ -377,7 +377,7 @@ function frame(now) {
     renderer.render(scene, camera);
     const w = stage.clientWidth, h = stage.clientHeight;
     for (const a of agents.values()) {
-      v.copy(a.pos); v.y += a.id === 'leader' ? 3.6 : 2.6;
+      v.copy(a.pos); v.y += a.id === 'leader' ? 16 : 2.6;
       v.project(camera);
       const vis = v.z < 1;
       a.tag.style.display = vis ? '' : 'none';

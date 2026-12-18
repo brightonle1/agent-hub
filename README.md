@@ -1,6 +1,6 @@
 # Agent Hub
 
-A 3D overhead office where AI agents work together. The **Leader** (orchestrator)
+A 3D overhead office where AI agents work together. The **Group Leader**
 stands on the hub in the middle, and sectors branch off it. The first sector is the
 **Video editing room**, with seven agents:
 

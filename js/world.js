@@ -335,22 +335,20 @@ export function buildWorld(renderer) {
   grid.position.y = 0.005;
   scene.add(grid);
 
-  // Central hub dais.
-  const dais = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.9, 0.3, 64), steel);
-  dais.position.y = 0.15; dais.receiveShadow = true;
+  // Central hub dais, sized for the giant Group Leader.
+  const [hx, hz] = LEADER.pos;
+  const dais = new THREE.Mesh(new THREE.CylinderGeometry(8.8, 9.2, 0.3, 96), steel);
+  dais.position.set(hx, 0.15, hz); dais.receiveShadow = true;
   scene.add(dais);
-  const daisTop = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.02, 64), new THREE.MeshStandardMaterial({ color: '#1b2030', metalness: 0.6, roughness: 0.4 }));
-  daisTop.position.y = 0.31; daisTop.receiveShadow = true;
+  const daisTop = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 8.6, 0.02, 96), new THREE.MeshStandardMaterial({ color: '#1b2030', metalness: 0.6, roughness: 0.4 }));
+  daisTop.position.set(hx, 0.31, hz); daisTop.receiveShadow = true;
   scene.add(daisTop);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(4.75, 0.06, 8, 96), polished);
-  rim.rotation.x = Math.PI / 2; rim.position.y = 0.31;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(9.0, 0.1, 10, 160), polished);
+  rim.rotation.x = Math.PI / 2; rim.position.set(hx, 0.31, hz);
   scene.add(rim);
-  const glowRing = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.5, 64), new THREE.MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0.55 }));
-  glowRing.rotation.x = -Math.PI / 2; glowRing.position.y = 0.33;
+  const glowRing = new THREE.Mesh(new THREE.RingGeometry(4.9, 5.1, 96), new THREE.MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0.55 }));
+  glowRing.rotation.x = -Math.PI / 2; glowRing.position.set(hx, 0.33, hz);
   scene.add(glowRing);
-  const hubLabel = textPlane('Orchestrator', { w: 4, h: 0.7, size: 170, color: '#8c97ab' });
-  hubLabel.position.set(0, 0.34, 3.4);
-  scene.add(hubLabel);
 
 
   // Future sector pads, linked to the hub by faint dashed stubs.
@@ -364,9 +362,9 @@ export function buildWorld(renderer) {
     const lbl = textPlane('+ ' + f.label, { w: 3.6, h: 0.7, size: 150, color: '#6c7587' });
     lbl.position.set(f.pos[0], 0.08, f.pos[1]);
     scene.add(lbl);
-    const pts = [V(0, 0, 0.04), V(f.pos[0], f.pos[1], 0.04)];
+    const pts = [V(hx, hz, 0.04), V(f.pos[0], f.pos[1], 0.04)];
     const dir = pts[1].clone().sub(pts[0]).normalize();
-    pts[0].addScaledVector(dir, 4.9); pts[1].addScaledVector(dir, -2.2);
+    pts[0].addScaledVector(dir, 9.3); pts[1].addScaledVector(dir, -2.2);
     const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: '#9aa3b2', dashSize: 0.4, gapSize: 0.3 }));
     ln.computeLineDistances();
     scene.add(ln);
@@ -382,15 +380,15 @@ export function buildWorld(renderer) {
     const accent = silver;
 
     // Corridor from hub to door.
-    const corLen = s.door[0] - 4.4;
+    const corLen = s.door[0] - 3.2;
     const cor = new THREE.Mesh(new THREE.BoxGeometry(corLen, 0.12, 3), silverFloor);
-    cor.position.set(4.4 + corLen / 2, 0.06, s.door[1]);
+    cor.position.set(3.2 + corLen / 2, 0.06, s.door[1]);
     cor.receiveShadow = true;
     scene.add(cor);
-    scene.add(mirror(corLen, 3, 4.4 + corLen / 2, 0.121, s.door[1]));
+    scene.add(mirror(corLen, 3, 3.2 + corLen / 2, 0.121, s.door[1]));
     for (const side of [-1.45, 1.45]) {
       const strip = new THREE.Mesh(new THREE.BoxGeometry(corLen, 0.03, 0.07), accent);
-      strip.position.set(4.4 + corLen / 2, 0.13, s.door[1] + side);
+      strip.position.set(3.2 + corLen / 2, 0.13, s.door[1] + side);
       scene.add(strip);
     }
 
@@ -483,14 +481,14 @@ export function buildWorld(renderer) {
       aisleZ,
       backZone: ROW_Z.back + 0.6,
       doorOut: V(s.door[0] - 1.0, s.door[1]),
-      hubEdge: V(4.2, s.door[1]),
+      hubEdge: V(2.4, s.door[1]),
     });
   }
 
   // Spots around the leader where visiting agents stand.
   const leaderSpot = (i, n) => {
-    const a = (i - (n - 1) / 2) * 0.62;
-    return V(Math.cos(a) * 3.2, Math.sin(a) * 3.2);
+    const a = (i - (n - 1) / 2) * 0.34;
+    return V(hx + Math.cos(a) * 6.2, hz + Math.sin(a) * 6.2);
   };
 
   return { scene, stations, sectors, leaderSpot, glowRing, emblems, leaderPos: V(LEADER.pos[0], LEADER.pos[1]) };
