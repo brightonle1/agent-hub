@@ -91,6 +91,13 @@ function studioEnv() {
     m.position.set(x, y, z); m.rotation.y = ry;
     env.add(m);
   }
+  // Overhead light bars, so floors and walls seen from above catch streaks of light.
+  for (let i = -3; i <= 3; i++) {
+    const bar = new THREE.Mesh(new THREE.PlaneGeometry(70, 1.6), strip);
+    bar.position.set(0, 34, i * 9);
+    bar.rotation.x = Math.PI / 2;
+    env.add(bar);
+  }
   const top = new THREE.Mesh(new THREE.CircleGeometry(12, 48), strip);
   top.position.y = 40; top.rotation.x = Math.PI / 2;
   env.add(top);
@@ -117,6 +124,10 @@ export function buildWorld(renderer) {
 
   const steel = new THREE.MeshStandardMaterial({ color: '#2a2f3a', metalness: 0.85, roughness: 0.35 });
   const polished = new THREE.MeshStandardMaterial({ color: '#c9ced8', metalness: 1, roughness: 0.12 });
+  // Silver chrome for the video wing: mirror-polished trim and walls, a
+  // slightly softer polish on the floor so it doesn't blind the view.
+  const silver = new THREE.MeshPhysicalMaterial({ color: '#e9ecf1', metalness: 1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.5 });
+  const silverFloor = new THREE.MeshPhysicalMaterial({ color: '#b4bac4', metalness: 1, roughness: 0.07, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.2 });
   const darkFloor = new THREE.MeshStandardMaterial({ color: '#12151c', metalness: 0.4, roughness: 0.75 });
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), darkFloor);
@@ -170,11 +181,11 @@ export function buildWorld(renderer) {
   for (const s of SECTORS) {
     const [cx, cz] = s.center, [w, d] = s.size;
     const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
-    const accent = new THREE.MeshBasicMaterial({ color: s.color });
+    const accent = silver;
 
     // Corridor from hub to door.
     const corLen = s.door[0] - 4.4;
-    const cor = new THREE.Mesh(new THREE.BoxGeometry(corLen, 0.12, 3), new THREE.MeshStandardMaterial({ color: '#1a1f2b', metalness: 0.6, roughness: 0.45 }));
+    const cor = new THREE.Mesh(new THREE.BoxGeometry(corLen, 0.12, 3), silverFloor);
     cor.position.set(4.4 + corLen / 2, 0.06, s.door[1]);
     cor.receiveShadow = true;
     scene.add(cor);
@@ -185,7 +196,7 @@ export function buildWorld(renderer) {
     }
 
     // Room floor.
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), new THREE.MeshStandardMaterial({ color: '#171b25', metalness: 0.55, roughness: 0.5 }));
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), silverFloor);
     floor.position.set(cx, 0.07, cz); floor.receiveShadow = true;
     scene.add(floor);
 
@@ -196,7 +207,7 @@ export function buildWorld(renderer) {
       [x0, z0 + (d / 2 - 1.6) / 2, wallT, d / 2 - 1.6], [x0, z1 - (d / 2 - 1.6) / 2, wallT, d / 2 - 1.6],
     ];
     for (const [wx, wz, ww, wd] of walls) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(ww, wallH, wd), steel);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(ww, wallH, wd), silver);
       wall.position.set(wx, wallH / 2 + 0.14, wz); wall.castShadow = true; wall.receiveShadow = true;
       scene.add(wall);
       const top = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.02, 0.05, wd + 0.02), accent);
@@ -209,10 +220,10 @@ export function buildWorld(renderer) {
     scene.add(title);
 
     // Huddle table in the middle where agents swarm.
-    const table = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.1, 48), polished);
+    const table = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.1, 48), silver);
     table.position.set(cx, 0.9, cz); table.castShadow = true;
     scene.add(table);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.35, 0.8, 24), steel);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.35, 0.8, 24), silver);
     leg.position.set(cx, 0.5, cz);
     scene.add(leg);
     const holo = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.9, 40, 1, true), new THREE.MeshBasicMaterial({ color: s.color, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }));
@@ -228,16 +239,16 @@ export function buildWorld(renderer) {
       const [dx, side] = a.desk;
       const sgn = side === 'n' ? -1 : 1;
       const deskZ = (side === 'n' ? z0 : z1) - sgn * 0.9;
-      const desk = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.1, 1.0), polished);
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.1, 1.0), silver);
       desk.position.set(dx, 0.95, deskZ); desk.castShadow = true; desk.receiveShadow = true;
       scene.add(desk);
       for (const lx of [-1.1, 1.1]) {
-        const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.8), steel);
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.8), silver);
         l.position.set(dx + lx, 0.55, deskZ);
         scene.add(l);
       }
       const trim = new THREE.MeshBasicMaterial({ color: a.color });
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.03, 0.04), trim);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.03, 0.04), silver);
       edge.position.set(dx, 0.95, deskZ - sgn * 0.5);
       scene.add(edge);
 
@@ -246,14 +257,14 @@ export function buildWorld(renderer) {
       mon.position.set(dx, 1.65, deskZ + sgn * 0.25);
       mon.rotation.y = side === 'n' ? 0 : Math.PI;
       scene.add(mon);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, 0.06), steel);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, 0.06), silver);
       back.position.set(dx, 1.65, deskZ + sgn * 0.29);
       scene.add(back);
-      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), steel);
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), silver);
       stand.position.set(dx, 1.12, deskZ + sgn * 0.29);
       scene.add(stand);
 
-      const plate = textPlane(a.role, { w: 2.6, h: 0.55, size: 150, color: '#8792a6' });
+      const plate = textPlane(a.role, { w: 2.6, h: 0.55, size: 150, color: '#1d222c' });
       plate.position.set(dx, 0.16, deskZ - sgn * 2.7);
       scene.add(plate);
 
