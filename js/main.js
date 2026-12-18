@@ -84,7 +84,7 @@ function addAgent(def, sector, scale, home) {
 
 const leader = addAgent(LEADER, null, 1.35, {
   stand: world.leaderPos.clone(),
-  face: new THREE.Vector3(10, 0, 0),
+  face: new THREE.Vector3(0, 0, 10), // faces the viewer
 });
 for (const s of SECTORS) {
   s.agents.forEach((def, i) => {

@@ -301,8 +301,8 @@ function filmEmblem(chromeMat) {
 
 export function buildWorld(renderer) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#0a0c11');
-  scene.fog = new THREE.Fog('#0a0c11', 45, 95);
+  scene.background = new THREE.Color('#d7dbe2');
+  scene.fog = new THREE.Fog('#d7dbe2', 50, 110);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(studioEnv(), 0.02).texture;
@@ -323,13 +323,14 @@ export function buildWorld(renderer) {
   // slightly softer polish on the floor so it doesn't blind the view.
   const silver = new THREE.MeshPhysicalMaterial({ color: '#f2f4f7', metalness: 1, roughness: 0.015, clearcoat: 1, clearcoatRoughness: 0.01, envMapIntensity: 2 });
   const silverFloor = new THREE.MeshPhysicalMaterial({ color: '#b4bac4', metalness: 1, roughness: 0.07, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.2 });
-  const darkFloor = new THREE.MeshStandardMaterial({ color: '#12151c', metalness: 0.4, roughness: 0.75 });
+  // White chrome ground: bright, polished, with soft streaks from the studio lights.
+  const darkFloor = new THREE.MeshPhysicalMaterial({ color: '#f6f7fa', metalness: 1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.3 });
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), darkFloor);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
-  const grid = new THREE.GridHelper(120, 120, '#1c2230', '#161a24');
+  const grid = new THREE.GridHelper(120, 120, '#c2c8d2', '#cdd2da');
   grid.position.y = 0.005;
   scene.add(grid);
 
@@ -353,19 +354,19 @@ export function buildWorld(renderer) {
 
   // Future sector pads, linked to the hub by faint dashed stubs.
   for (const f of FUTURE_PADS) {
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.06, 48), new THREE.MeshStandardMaterial({ color: '#161b26', metalness: 0.5, roughness: 0.6, transparent: true, opacity: 0.8 }));
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.06, 48), new THREE.MeshStandardMaterial({ color: '#e4e7ec', metalness: 0.9, roughness: 0.2 }));
     pad.position.set(f.pos[0], 0.03, f.pos[1]);
     scene.add(pad);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.2, 48), new THREE.MeshBasicMaterial({ color: '#56627c' }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.2, 48), new THREE.MeshBasicMaterial({ color: '#9aa3b2' }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(f.pos[0], 0.07, f.pos[1]);
     scene.add(ring);
-    const lbl = textPlane('+ ' + f.label, { w: 3.6, h: 0.7, size: 150, color: '#7d89a3' });
+    const lbl = textPlane('+ ' + f.label, { w: 3.6, h: 0.7, size: 150, color: '#6c7587' });
     lbl.position.set(f.pos[0], 0.08, f.pos[1]);
     scene.add(lbl);
     const pts = [V(0, 0, 0.04), V(f.pos[0], f.pos[1], 0.04)];
     const dir = pts[1].clone().sub(pts[0]).normalize();
     pts[0].addScaledVector(dir, 4.9); pts[1].addScaledVector(dir, -2.2);
-    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: '#3a4458', dashSize: 0.4, gapSize: 0.3 }));
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: '#9aa3b2', dashSize: 0.4, gapSize: 0.3 }));
     ln.computeLineDistances();
     scene.add(ln);
   }

@@ -30,6 +30,7 @@ export class Agent {
     g.userData.agentId = def.id;
 
     this.mat = chrome(def.color);
+    if (def.id === 'leader') { this.mat.envMapIntensity = 2.2; this.mat.roughness = 0.01; }
     const glass = new THREE.MeshPhysicalMaterial({ color: 0x11151d, metalness: 1, roughness: 0.08, clearcoat: 1 });
     this.glowMat = new THREE.MeshBasicMaterial({ color: def.color });
     // Polished, lighter chrome for the face rim and antenna tip.

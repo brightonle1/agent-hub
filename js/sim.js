@@ -44,7 +44,7 @@ export function startSim(ctx) {
     ctx.handoff(L, an, 'brief');
     await wait(0.8);
     L.status = 'Watching the floor';
-    L.faceTo(sector.doorOut);
+    L.faceTo(L.home.face);
     await goHome(an);
 
     ctx.stage(1);
@@ -79,7 +79,7 @@ export function startSim(ctx) {
       ctx.handoff(L, a, 'plan');
     }
     await wait(1.0);
-    L.faceTo(sector.doorOut);
+    L.faceTo(L.home.face);
     L.status = 'Watching the floor';
     ctx.note(L, `${slug}/swarm-plan.md`, [selects], crew.map((a) => a.id));
 
@@ -136,7 +136,7 @@ export function startSim(ctx) {
     ctx.handoff(L, tk, 'final render');
     await wait(0.6);
     L.status = 'Waiting for the next job';
-    L.faceTo(sector.doorOut);
+    L.faceTo(L.home.face);
     await goHome(tk);
     await atDesk(tk, 4, 'Cutting 9:16, writing caption and hashtags');
     const post = ctx.note(tk, `${slug}/tiktok-post.md`, [qc]);

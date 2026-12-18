@@ -25,7 +25,7 @@ export const LEADER = {
   id: 'leader',
   name: 'Leader',
   role: 'Orchestrator',
-  color: '#e6eaf0',
+  color: '#f7f8fb',
   model: 'claude-opus-5-5',
   pos: [0, 0],
   desc: 'Takes in jobs, splits them into tasks, hands work to each sector and signs off on the result.',
