@@ -30,7 +30,9 @@ Sources: finished videos 003, 005 and 006; the timeline for 006 (`cooking06_cut.
 - Small episode number underneath (`003`, `005`), plus an optional subtitle line (`w/ miso carrots & rustic mash`).
 - Fusion comp: Template text → Displace, driven by FastNoise, with seethe `floor(time/4.5)*0.8`. That gives a stepped, hand-drawn boil.
 - The intro clip has a keyframed crop-top wipe reveal.
-- To do: get the node text and the font name.
+- Font **Ugly Dave** Regular, size 0.1535, character spacing 0.945, colour #EDFCE2 (0.929, 0.988, 0.886), with a soft glow (thickness 0.0063, softness 1).
+- FastNoise: detail 0.24, contrast 1.13, scale 17.2. Displace: XY type, refraction 0.05/0.05, strength 0.06.
+- Source comp: `title/title-source.setting`. Reusable template: `title/Cooking Title.setting`.
 
 ## Colour (Hue)
 - Warm, moody tungsten look on dark wood and steel. Rich reds and oranges, deep shadows.

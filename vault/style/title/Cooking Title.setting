@@ -1,0 +1,114 @@
+{
+	Tools = ordered() {
+		CookingTitle = MacroOperator {
+			CtrlWZoom = false,
+			NameSet = true,
+			Inputs = ordered() {
+				Input1 = InstanceInput {
+					SourceOp = "Template",
+					Source = "StyledText",
+					Name = "Dish",
+					Default = "Shakshuka",
+				},
+				Input2 = InstanceInput {
+					SourceOp = "Template",
+					Source = "Size",
+					Name = "Size",
+					Default = 0.1535,
+				},
+				Input3 = InstanceInput {
+					SourceOp = "Template",
+					Source = "Center",
+					Name = "Position",
+				},
+				Input4 = InstanceInput {
+					SourceOp = "Template",
+					Source = "Red1",
+					Name = "Colour",
+					ControlGroup = 1,
+					Default = 0.929411764705882,
+				},
+				Input5 = InstanceInput {
+					SourceOp = "Template",
+					Source = "Green1",
+					ControlGroup = 1,
+					Default = 0.988235294117647,
+				},
+				Input6 = InstanceInput {
+					SourceOp = "Template",
+					Source = "Blue1",
+					ControlGroup = 1,
+					Default = 0.886274509803922,
+				},
+				Input7 = InstanceInput {
+					SourceOp = "Displace1",
+					Source = "RefractionStrength",
+					Name = "Wobble",
+					Default = 0.06,
+				},
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput {
+					SourceOp = "Displace1",
+					Source = "Output",
+				}
+			},
+			ViewInfo = GroupInfo { Pos = { 0, 0 } },
+			Tools = ordered() {
+				Template = TextPlus {
+					ExtentSet = true,
+					CtrlWZoom = false,
+					Inputs = {
+						Softness2 = Input { Value = Number { Value = 1 }, },
+						Thickness2 = Input { Value = Number { Value = 0.0063 }, },
+						GlobalOut = Input { Value = 500, },
+						Width = Input { Value = 2880, },
+						Height = Input { Value = 2160, },
+						UseFrameFormatSettings = Input { Value = 1, },
+						CharacterSpacing = Input { Value = 0.945, },
+						Red1 = Input { Value = 0.929411764705882, },
+						Green1 = Input { Value = 0.988235294117647, },
+						Blue1 = Input { Value = 0.886274509803922, },
+						StyledText = Input { Value = "Shakshuka", },
+						Font = Input { Value = "Ugly Dave", },
+						Style = Input { Value = "Regular", },
+						Size = Input { Value = 0.1535, },
+						VerticalJustificationNew = Input { Value = 3, },
+						HorizontalJustificationNew = Input { Value = 3, }
+					},
+					ViewInfo = OperatorInfo { Pos = { 0, 50 } },
+					Version = 1
+				},
+				FastNoise1 = FastNoise {
+					ExtentSet = true,
+					Inputs = {
+						GlobalOut = Input { Value = 500, },
+						Width = Input { Value = 2880, },
+						Height = Input { Value = 2160, },
+						UseFrameFormatSettings = Input { Value = 1, },
+						Detail = Input { Value = 0.24, },
+						Contrast = Input { Value = 1.13, },
+						XScale = Input { Value = 17.2, },
+						Seethe = Input {
+							Value = 2.4,
+							Expression = "floor(time/4.5)*0.8",
+						}
+					},
+					ViewInfo = OperatorInfo { Pos = { 165, -5 } },
+				},
+				Displace1 = Displace {
+					Inputs = {
+						Type = Input { Value = 1, },
+						XRefraction = Input { Value = 0.05, },
+						YRefraction = Input { Value = 0.05, },
+						RefractionStrength = Input { Value = 0.06, },
+						Input = Input { SourceOp = "Template", Source = "Output", },
+						Foreground = Input { SourceOp = "FastNoise1", Source = "Output", }
+					},
+					ViewInfo = OperatorInfo { Pos = { 165, 50 } },
+				},
+			},
+		}
+	},
+	ActiveTool = "CookingTitle"
+}
