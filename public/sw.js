@@ -1,10 +1,10 @@
 // Offline support. App files are fetched fresh from the network when it is
 // there (so updates show right away) and served from this cache when it is not.
 // Your data never goes through here: /api requests are left alone.
-const CACHE = 'agent-hub-v4';
+const CACHE = 'agent-hub-v5';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/hub.css', 'css/fonts.css', 'icons/icon.svg',
-  'js/main.js', 'js/config.js', 'js/grade.js', 'js/store.js', 'js/persist.js', 'js/world.js', 'js/agent.js', 'js/graph.js', 'js/sim.js',
+  'js/main.js', 'js/config.js', 'js/grade.js', 'js/links.js', 'js/store.js', 'js/persist.js', 'js/world.js', 'js/agent.js', 'js/graph.js', 'js/sim.js',
   'vendor/three/build/three.module.js',
   'vendor/three/examples/jsm/controls/OrbitControls.js',
   'vendor/three/examples/jsm/loaders/GLTFLoader.js',

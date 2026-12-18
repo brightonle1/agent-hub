@@ -47,6 +47,8 @@ then **Open** again. If port 4321 is busy it uses the next free one; set
 - Click an agent (or its name tag) to see what it is doing, its recent activity, notes and commits, and to change its **model** and **color**. Choices are saved with the rest of your data.
 - **Graph** (or press `g`) shows an Obsidian-style link graph: agents, the leader, jobs, notes and commits, with dashed lines for handoffs between agents. Drag nodes, scroll to zoom, double-click to re-fit.
 - Click a note in an agent's panel to read it.
+- Handoffs show as chrome glass tubes between agents. A light runs from the sender to the receiver, and a tag says what was passed. Links stay up until the crew heads out to the Group Leader for the swarm, then clear for the next round. The Graph view shows the same links as glowing tubes.
+- **Grade preview:** once Hue finishes a grade, click Hue. You get a before/after of a frame from your clips with the base LUT (`vault/style/color/grade-0348.cube`, D-Log M to Rec.709) applied live, plus sliders for warmth, saturation, contrast, exposure and LUT strength (up to 200%), and a notes box. Drag on the picture to move the divider. **Approve** bakes it all into a new `.cube` in `vault/style/color/approved/` with a Markdown note. Clips are read from `~/Movies/Vlogs/cooking/cooking_06` (set `AGENT_HUB_MEDIA` for another folder) and never changed, or use **Open clip…** for any file. Chrome needs hardware HEVC decoding for D-Log M clips; Safari plays them.
 - Space pauses; 1× / 2× / 4× sets the sim speed.
 - Reloading or restarting picks up where you left off: settings, history and the graph are restored, and job numbering continues.
 

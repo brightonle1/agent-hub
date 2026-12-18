@@ -69,6 +69,7 @@ export function startSim(ctx) {
     ctx.stage(3);
     const crew = ['clipping', 'titles', 'transitions', 'captions', 'color'].map(A);
     ctx.feed(L, 'Called the crew in for a swarm');
+    ctx.clearLinks(); // everyone heads out to the leader: the handoff links from the last round go
     // Leave a beat apart so they file through the door one by one.
     await Promise.all(crew.map((a, i) => wait(i * 0.45).then(() => goTo(a, world.leaderSpot(i, crew.length), 'Heading to the Group Leader'))));
     crew.forEach((a) => { a.faceTo(L.pos); a.status = 'Swarm: planning the polish pass'; });

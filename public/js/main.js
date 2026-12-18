@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { LEADER, SECTORS, MODELS, CHARACTER } from './config.js';
 import { openStore } from './store.js';
 import { openGrade } from './grade.js';
+import { Links } from './links.js';
 import {
   createPersistence, MAX_JOBS_IN_GRAPH, serializeAgents, restoreAgents, serializeFeed, restoreFeed,
   serializeJobs, restoreJobs, jobNote, agentNote, workNote,
@@ -146,36 +147,12 @@ const clock = { t: 0, speed: 1, paused: false };
 const timers = [];
 const wait = (sec) => new Promise((r) => timers.push({ at: clock.t + sec, r }));
 
-// Handoff effects: a glowing packet arcs from one agent to another.
-const fx = [];
-const packetGeo = new THREE.SphereGeometry(0.14, 16, 12);
-function handoffFx(a, b) {
-  const m = new THREE.Mesh(packetGeo, new THREE.MeshBasicMaterial({ color: a.def.color }));
-  const lineMat = new THREE.LineBasicMaterial({ color: a.def.color, transparent: true, opacity: 0.8 });
-  const line = new THREE.Line(new THREE.BufferGeometry(), lineMat);
-  scene.add(m, line);
-  fx.push({ m, line, a, b, t: 0 });
-}
-function updateFx(dt) {
-  for (let i = fx.length - 1; i >= 0; i--) {
-    const f = fx[i];
-    f.t += dt;
-    const k = Math.min(1, f.t / 0.9);
-    const p0 = f.a.pos.clone().setY(1.7), p1 = f.b.pos.clone().setY(1.7);
-    const p = p0.clone().lerp(p1, k);
-    p.y += Math.sin(k * Math.PI) * 1.2;
-    f.m.position.copy(p);
-    f.m.material.color.set(k < 0.5 ? f.a.def.color : f.b.def.color);
-    f.line.geometry.setFromPoints([p0, p1]);
-    f.line.material.opacity = Math.max(0, 0.8 - Math.max(0, f.t - 0.9) * 0.6);
-    f.m.visible = k < 1;
-    if (f.t > 2.3) {
-      scene.remove(f.m, f.line);
-      f.line.geometry.dispose(); f.line.material.dispose(); f.m.material.dispose();
-      fx.splice(i, 1);
-    }
-  }
-}
+// Handoffs: chrome tubes with a travelling light, kept until the crew goes to the leader.
+const links = new Links(scene, {
+  envMap: world.liquid,
+  labels: labelsEl,
+  onChange: (a, b, live, what) => graph.setLive(a, b, live, what),
+});
 
 // ---------- Feed, jobs, pipeline ----------
 const feed = restoreFeed(agents, saved.feed);
@@ -271,13 +248,14 @@ const ctx = {
     pushFeed(agent, `Simulated commit ${hash}: ${msg}`);
   },
   handoff(a, b, what) {
-    handoffFx(a, b);
     graph.addEdge(a.id, b.id, 'handoff');
+    links.send(a, b, what);
     a.log(`Handed ${what} to ${b.def.name}`);
     b.log(`Got ${what} from ${a.def.name}`);
     save();
   },
   feed(agent, text) { agent.log(text); pushFeed(agent, text); },
+  clearLinks() { links.clear(); },
 };
 
 // ---------- Panel ----------
@@ -613,7 +591,6 @@ function frame(now) {
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= clock.t) { timers[i].r(); timers.splice(i, 1); }
   for (const a of agents.values()) a.update(dt, clock);
   separate(dt);
-  updateFx(dt);
   for (const e of world.emblems) e.update(now / 1000);
   world.glowRing.material.opacity = 0.4 + Math.sin(now / 600) * 0.15;
 
@@ -626,7 +603,9 @@ function frame(now) {
   }
   controls.update();
 
-  if (gl && document.body.dataset.mode !== 'graph') {
+  const showOffice = gl && document.body.dataset.mode !== 'graph';
+  links.update(dt, camera, stage.clientWidth, stage.clientHeight, showOffice);
+  if (showOffice) {
     renderer.render(scene, camera);
     const w = stage.clientWidth, h = stage.clientHeight;
     for (const a of agents.values()) {

@@ -148,3 +148,11 @@ body.no-gl[data-mode="office"] #noGl { display: grid; }
 .gapprove { width: 100%; margin-top: 12px; border: 0; border-radius: 9px; padding: 11px 14px; min-height: 44px; background: var(--chrome); color: #11141b; font-weight: 600; }
 .gapprove:disabled { opacity: .5; cursor: default; }
 @media (max-width: 860px) { .gbody { grid-template-columns: 1fr; } #grade { padding: 0; } .gwin { border-radius: 0; height: 100%; } }
+
+/* Handoff link tags: what was passed, sender → receiver */
+.linktag { --a: #fff; --b: #fff; position: absolute; left: 0; top: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 1px; transition: opacity .3s; }
+.linktag b { font: 600 11px/1 "Space Grotesk", Inter, sans-serif; padding: 3px 8px; border-radius: 99px; color: #0a0c11; background: linear-gradient(90deg, var(--a), var(--b)); box-shadow: 0 0 0 1px rgba(255,255,255,.6), 0 2px 8px rgba(0,0,0,.25); white-space: nowrap; }
+.linktag span { display: none; font-size: 10px; color: #3a4252; background: rgba(255,255,255,.75); padding: 0 5px; border-radius: 4px; white-space: nowrap; }
+.linktag.fresh span { display: block; }
+.linktag.fresh b { box-shadow: 0 0 0 1px #fff, 0 0 14px var(--a); }
+body[data-mode="graph"] .linktag { display: none; }
