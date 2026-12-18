@@ -423,15 +423,15 @@ export function buildWorld(renderer) {
 
     // Two rows of desks. Each agent stands behind its desk facing the viewer,
     // with its screen turned toward it and a clean emblem on the screen's back.
-    const ROW_Z = { back: cz - 2.2, front: cz + 3.4 };
+    const ROW_Z = { back: cz - 1.7, front: cz + 3.0 };
     const aisleZ = cz + 0.3;
     for (const a of s.agents) {
       const [dx, row] = a.desk;
       const deskZ = ROW_Z[row];
-      const desk = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.1, 1.0), silver);
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 1.0), silver);
       desk.position.set(dx, 0.95, deskZ); desk.castShadow = true; desk.receiveShadow = true;
       scene.add(desk);
-      for (const lx of [-1.1, 1.1]) {
+      for (const lx of [-0.9, 0.9]) {
         const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.8), silver);
         l.position.set(dx + lx, 0.55, deskZ);
         scene.add(l);
@@ -460,7 +460,7 @@ export function buildWorld(renderer) {
       const standZ = deskZ - 1.1;
       stations[a.id] = {
         stand: V(dx, standZ),
-        gapX: row === 'back' ? dx - 2.25 : null,
+        gapX: row === 'back' ? dx - 1.8 : null,
         face: V(dx, deskZ + 3),
         monitorMat,
         plateMat,

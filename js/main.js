@@ -37,8 +37,8 @@ controls.maxDistance = 75;
 controls.screenSpacePanning = false;
 
 const VIEWS = {
-  hub: { target: [10, 0, 0], pos: [10, 37, 33] },
-  video: { target: [19, 0, 0.5], pos: [19, 22, 19] },
+  hub: { target: [9, 0, 0], pos: [9, 33, 30] },
+  video: { target: [17, 0, 0.3], pos: [17, 19, 16.5] },
   leader: { target: [0, 0, 0], pos: [0, 12, 12] },
 };
 let camAnim = null;
@@ -90,7 +90,7 @@ for (const s of SECTORS) {
   s.agents.forEach((def, i) => {
     const a = addAgent(def, s, 1, world.stations[def.id]);
     // Each agent gets its own lane in the aisle so walkers don't stack up.
-    a.laneOff = (i - (s.agents.length - 1) / 2) * 0.42;
+    a.laneOff = (i - (s.agents.length - 1) / 2) * 0.3;
   });
 }
 
