@@ -5,14 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent Hub</title>
 <meta name="claude:search" content="A 3D overhead office hub where chrome bean-shaped AI agents walk between desks and an orchestrator in the middle. The video editing room holds agents for analysis, clipping, titles, transitions, audio and color grading that swarm on simulated test jobs. Click an agent to see its work and choose its model, or switch to an Obsidian-style link graph of agents, notes and commits.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0a0c11">
+<meta name="apple-mobile-web-app-title" content="Agent Hub">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/hub.css">
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
 } }
 </script>
 </head>
@@ -21,6 +24,7 @@
   <h1>Agent Hub</h1>
   <span class="badge">Test mode</span>
   <p id="job">Starting up…</p>
+  <button class="ghost" id="dataBtn" aria-pressed="false" title="Where your data is saved, backups">Data</button>
   <nav class="seg" aria-label="View">
     <button data-mode="office" aria-pressed="true">Office</button>
     <button data-mode="graph" aria-pressed="false">Graph</button>

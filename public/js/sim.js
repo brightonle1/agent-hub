@@ -11,7 +11,6 @@ export function startSim(ctx) {
   const A = (id) => agents.get(id);
   const L = A('leader');
   const sector = world.sectors[0];
-  let jobN = 0;
 
   const goHome = (a, status = 'Back to desk') => {
     const h = a.home;
@@ -25,7 +24,8 @@ export function startSim(ctx) {
   };
 
   async function runJob() {
-    jobN += 1;
+    // Numbering carries on from the jobs saved last time.
+    const jobN = ctx.jobCount + 1;
     const name = TEST_JOBS[(jobN - 1) % TEST_JOBS.length];
     const slug = `job-${String(jobN).padStart(2, '0')}`;
     const job = ctx.newJob(slug, `Test ${jobN}: ${name}`);

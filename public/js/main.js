@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { LEADER, SECTORS, MODELS, CHARACTER, loadPrefs, savePrefs } from './config.js';
+import { LEADER, SECTORS, MODELS, CHARACTER } from './config.js';
+import { openStore } from './store.js';
+import {
+  createPersistence, MAX_JOBS_IN_GRAPH, serializeAgents, restoreAgents, serializeFeed, restoreFeed,
+  serializeJobs, restoreJobs, jobNote, agentNote, workNote,
+} from './persist.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { buildWorld } from './world.js';
@@ -59,8 +64,16 @@ function resize() {
 const ro = new ResizeObserver(resize);
 ro.observe(stage);
 
+// ---------- Saved data ----------
+// Local first: the local app saves to data/ on this computer, a hosted copy
+// saves to this browser. See store.js.
+const store = await openStore();
+let saved;
+try { saved = await store.loadState(); } catch (e) { console.warn(e); saved = { version: 2, prefs: { agents: {} }, settings: {} }; }
+const prefs = saved.prefs;
+const settings = saved.settings;
+
 // ---------- Agents ----------
-const prefs = loadPrefs();
 const agents = new Map();
 const labelsEl = $('#labels');
 
@@ -105,6 +118,7 @@ if (CHARACTER.url) {
 const graph = new Graph($('#graph'), { onPickAgent: (id) => select(id) });
 for (const a of agents.values()) graph.addNode(a.id, a.def.name, a.id === 'leader' ? 'leader' : 'agent', a.def.color);
 for (const a of agents.values()) if (a.id !== 'leader') graph.addEdge('leader', a.id, 'team');
+graph.load(saved.graph);
 
 // ---------- Sim clock ----------
 const clock = { t: 0, speed: 1, paused: false };
@@ -143,26 +157,62 @@ function updateFx(dt) {
 }
 
 // ---------- Feed, jobs, pipeline ----------
-const feed = [];
-const jobs = [];
+const feed = restoreFeed(agents, saved.feed);
+const jobs = restoreJobs(saved.jobs);
+let jobCount = saved.jobCount || 0;
+let curJob = null;
 let curStage = -1;
+restoreAgents(agents, saved.agents);
+
+const persist = createPersistence({
+  store,
+  getState: () => ({
+    version: 2,
+    prefs,
+    settings,
+    jobCount,
+    jobs: serializeJobs(jobs),
+    feed: serializeFeed(feed),
+    agents: serializeAgents(agents),
+    graph: graph.toJSON(),
+  }),
+  onChange: () => renderSaveState(),
+});
+const save = () => persist.schedule();
+const agentProfile = (a) => persist.note(`agents/${a.def.name}.md`, agentNote(a.def, a.sector ? a.sector.name : 'Hub center'));
+for (const a of agents.values()) agentProfile(a);
+
 function pushFeed(agent, text) {
   feed.unshift({ t: new Date(), who: agent, text });
   feed.length = Math.min(feed.length, 60);
-  if (!selected) renderPanel();
+  if (!selected && !panelView) renderPanel();
+  save();
 }
+// Keep the graph readable: jobs older than the last few leave it (their notes stay saved).
+function pruneGraph() {
+  const old = jobs.slice(MAX_JOBS_IN_GRAPH);
+  for (const j of old) for (const id of [j.id, ...(j.nodes || [])]) graph.removeNode(id);
+  jobs.length = Math.min(jobs.length, MAX_JOBS_IN_GRAPH);
+}
+function countNotes() { return [...graph.nodes.values()].filter((n) => n.type === 'note').length; }
 function renderStages() {
   $('#stages').innerHTML = STAGES.map((s, i) => `<li class="${i < curStage ? 'done' : i === curStage ? 'now' : ''}">${s}</li>`).join('');
 }
 
 const ctx = {
   agents, world, clock, wait,
+  get jobCount() { return jobCount; },
   newJob(slug, title) {
-    const j = { id: slug, title, start: new Date(), done: false };
+    jobCount += 1;
+    const j = { id: slug, title, start: new Date(), done: false, nodes: [] };
+    curJob = j;
     jobs.unshift(j);
+    pruneGraph();
     graph.addNode(slug, title.replace(/^Test \d+: /, ''), 'job');
     graph.addEdge('leader', slug, 'authored');
     $('#job').textContent = title;
+    persist.note(`${slug}/job.md`, jobNote(j));
+    save();
     return slug;
   },
   finishJob(id) {
@@ -170,7 +220,9 @@ const ctx = {
     if (j) j.done = true;
     curStage = STAGES.length;
     renderStages();
-    $('#done').textContent = jobs.filter((x) => x.done).length;
+    settings.jobsDone = (settings.jobsDone || 0) + 1;
+    $('#done').textContent = settings.jobsDone;
+    save();
   },
   stage(i) { curStage = i; renderStages(); },
   note(agent, name, from = [], also = []) {
@@ -180,8 +232,12 @@ const ctx = {
     for (const id of also) if (id !== agent.id) { graph.addEdge(id, name, 'authored'); agents.get(id).notes.unshift(name); }
     agent.notes.unshift(name);
     agent.log(`Wrote ${name}`);
-    $('#notes').textContent = [...graph.nodes.values()].filter((n) => n.type === 'note').length;
-    if (selected === agent.id) renderPanel();
+    curJob?.nodes.push(name);
+    persist.note(name, workNote({ path: name, agent, job: curJob, from, also, agents }));
+    settings.notesWritten = (settings.notesWritten || 0) + 1;
+    $('#notes').textContent = settings.notesWritten;
+    if (selected === agent.id && !panelView) renderPanel();
+    save();
     return name;
   },
   commit(agent, msg, from = []) {
@@ -190,6 +246,7 @@ const ctx = {
     graph.addEdge(agent.id, hash, 'authored');
     for (const f of from) graph.addEdge(f, hash, 'derived');
     agent.commits.unshift({ hash, msg, t: new Date() });
+    curJob?.nodes.push(hash);
     pushFeed(agent, `Simulated commit ${hash}: ${msg}`);
   },
   handoff(a, b, what) {
@@ -197,20 +254,39 @@ const ctx = {
     graph.addEdge(a.id, b.id, 'handoff');
     a.log(`Handed ${what} to ${b.def.name}`);
     b.log(`Got ${what} from ${a.def.name}`);
+    save();
   },
   feed(agent, text) { agent.log(text); pushFeed(agent, text); },
 };
 
 // ---------- Panel ----------
+// The side panel shows one of: the activity feed, an agent, a saved note, or
+// the Data view (where things are saved, export, import, clear).
 let selected = null;
+let panelView = null; // null | 'data' | { note: path }
 function select(id) {
   selected = id;
+  panelView = null;
   for (const a of agents.values()) a.ring.visible = a.id === id;
   renderPanel();
   $('#panel').classList.add('open');
 }
+function showView(v) {
+  panelView = v;
+  renderPanel();
+  $('#panel').classList.add('open');
+}
+function backToFeed() {
+  selected = null;
+  panelView = null;
+  for (const x of agents.values()) x.ring.visible = false;
+  renderPanel();
+}
 function renderPanel() {
   const p = $('#panelBody');
+  $('#dataBtn').setAttribute('aria-pressed', panelView === 'data');
+  if (panelView === 'data') return renderData(p);
+  if (panelView?.note) return renderNote(p, panelView.note);
   if (!selected) {
     $('#panelTitle').textContent = 'Activity';
     p.innerHTML = `
@@ -240,32 +316,118 @@ function renderPanel() {
     <h3>Recent activity</h3>
     <ol class="mini">${a.activity.slice(0, 8).map((x) => `<li>${esc(x.text)}<time>${timeStr(x.t)}</time></li>`).join('') || '<li class="empty">Nothing yet</li>'}</ol>
     <h3>Notes</h3>
-    <ul class="chips">${[...new Set(a.notes)].slice(0, 12).map((n) => `<li>${esc(n)}</li>`).join('') || '<li class="empty">None yet</li>'}</ul>
+    <ul class="chips">${[...new Set(a.notes)].slice(0, 12).map((n) => `<li><button class="chip" data-note="${esc(n)}">${esc(n)}</button></li>`).join('') || '<li class="empty">None yet</li>'}</ul>
     <h3>Commits</h3>
     <ol class="mini">${a.commits.slice(0, 6).map((c) => `<li><code>${esc(c.hash)}</code> ${esc(c.msg)}</li>`).join('') || '<li class="empty">None yet</li>'}</ol>
-    <p class="hint">Notes and commits are simulated in test mode.</p>`;
-  $('#back').onclick = () => { selected = null; for (const x of agents.values()) x.ring.visible = false; renderPanel(); };
+    <p class="hint">Notes and commits are simulated in test mode. Click a note to read it.</p>`;
+  $('#back').onclick = backToFeed;
+  p.querySelectorAll('[data-note]').forEach((b) => b.addEventListener('click', () => showView({ note: b.dataset.note, from: a.id })));
   $('#model').onchange = (e) => {
     d.model = e.target.value;
     (prefs.agents[d.id] ||= {}).model = d.model;
-    savePrefs(prefs);
     $('#modelNote').textContent = MODELS.find((m) => m.id === d.model).note;
     a.log(`Model set to ${MODELS.find((m) => m.id === d.model).label}`);
     renderTags();
+    persistAgent(a);
   };
   $('#color').oninput = (e) => applyColor(a, e.target.value);
+  $('#color').onchange = () => persistAgent(a);
   $('#resetColor').onclick = () => {
     const orig = [LEADER, ...SECTORS.flatMap((s) => s.agents)].find((x) => x.id === d.id).color;
     delete (prefs.agents[d.id] ||= {}).color;
-    savePrefs(prefs);
     applyColor(a, orig, false);
     $('#color').value = orig;
+    persistAgent(a);
   };
 }
-function applyColor(a, c, save = true) {
+
+async function renderNote(p, path) {
+  $('#panelTitle').textContent = path.split('/').pop();
+  p.innerHTML = `
+    <div class="notehead"><small>${esc(path)}</small><button class="ghost" id="back">Back</button></div>
+    <pre class="md" id="noteText">Loading…</pre>`;
+  const from = panelView.from;
+  $('#back').onclick = () => (from ? select(from) : backToFeed());
+  const text = await store.readNote(path).catch(() => null);
+  const el = $('#noteText');
+  if (el) el.textContent = text ?? 'This note is not saved here. It may be from before notes were saved, or was cleared.';
+}
+
+function renderData(p) {
+  const st = persist.status;
+  $('#panelTitle').textContent = 'Your data';
+  const local = st.kind === 'local';
+  p.innerHTML = `
+    <div class="who"><span class="swatch store ${local ? 'on' : ''}"></span>
+      <div><b>${local ? 'Saved on this computer' : 'Saved in this browser'}</b><small>${local ? 'Local app' : 'No local app server found'}</small></div>
+      <button class="ghost" id="back">All activity</button></div>
+    <p>${local
+      ? 'Everything stays on this computer. Agent settings, jobs, activity and the graph are in <code>state.json</code>, and every note is a Markdown file in the vault folder, which you can open in Obsidian.'
+      : 'Everything stays in this browser on this device. Start the local app (<code>start.command</code>) to save to a folder on your computer instead.'}</p>
+    ${local ? `<h3>Data folder</h3><p><code class="path">${esc(st.where)}</code></p><h3>Notes vault</h3><p><code class="path">${esc(store.vault)}</code></p>` : ''}
+    <p class="hint" id="saveState"></p>
+    <h3>Back up and move</h3>
+    <div class="btnrow">
+      <button class="ghost" id="exportBtn">Export backup</button>
+      <button class="ghost" id="importBtn">Import backup</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+    <p class="hint">A backup is one JSON file with agent settings, history and the graph${local ? '' : ', plus your notes'}.</p>
+    <h3>Start over</h3>
+    <div class="btnrow"><button class="ghost danger" id="clearBtn">Clear history</button></div>
+    <p class="hint">Clears jobs, activity and the graph. Agent models and colors stay${local ? ', and notes already in the vault stay on disk' : ''}.</p>`;
+  renderSaveState();
+  $('#back').onclick = backToFeed;
+  $('#exportBtn').onclick = exportBackup;
+  $('#importBtn').onclick = () => $('#importFile').click();
+  $('#importFile').onchange = (e) => e.target.files[0] && importBackup(e.target.files[0]);
+  const clear = $('#clearBtn');
+  clear.onclick = async () => {
+    if (!clear.dataset.armed) {
+      clear.dataset.armed = '1';
+      clear.textContent = 'Click again to clear';
+      setTimeout(() => { if (clear.isConnected) { delete clear.dataset.armed; clear.textContent = 'Clear history'; } }, 4000);
+      return;
+    }
+    await persist.replace({ version: 2, prefs, settings: { ...settings, jobsDone: 0, notesWritten: 0 } });
+  };
+}
+function renderSaveState() {
+  const el = $('#saveState');
+  if (!el) return;
+  const st = persist.status;
+  el.textContent = st.error ? `Could not save: ${st.error}` : st.lastSaved ? `Last saved ${timeStr(st.lastSaved)}` : 'Not saved yet this session';
+  el.classList.toggle('bad', !!st.error);
+}
+async function exportBackup() {
+  await persist.flush();
+  const state = persist.snapshot();
+  const notes = await store.allNotes();
+  const blob = new Blob([JSON.stringify({ app: 'agent-hub', exportedAt: new Date().toISOString(), state, notes }, null, 1)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = Object.assign(document.createElement('a'), { href: url, download: `agent-hub-backup-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function importBackup(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    if (data?.app !== 'agent-hub' || !data.state) throw new Error('This file is not an Agent Hub backup.');
+    for (const [path, text] of Object.entries(data.notes || {})) await persist.note(path, text);
+    await persist.replace(data.state);
+  } catch (e) {
+    const el = $('#saveState');
+    if (el) { el.textContent = e.message; el.classList.add('bad'); }
+  }
+}
+
+function persistAgent(a) { save(); agentProfile(a); }
+function applyColor(a, c, keep = true) {
   a.setColor(c);
   graph.setColor(a.id, c);
-  if (save) { (prefs.agents[a.id] ||= {}).color = c; savePrefs(prefs); }
+  if (keep) (prefs.agents[a.id] ||= {}).color = c;
   document.querySelector('.who .swatch').style.background = c;
   renderTags();
 }
@@ -279,8 +441,12 @@ function renderTags() {
 renderTags();
 renderPanel();
 renderStages();
+if (jobs.length) $('#job').textContent = `Picking up after ${jobs[0].title}`;
+$('#done').textContent = settings.jobsDone || 0;
+$('#notes').textContent = settings.notesWritten || 0;
 
-$('#closePanel').onclick = () => $('#panel').classList.toggle('open');
+$('#closePanel').onclick = () => { $('#panel').classList.toggle('open'); settings.panelOpen = $('#panel').classList.contains('open'); save(); };
+$('#dataBtn').onclick = () => (panelView === 'data' ? backToFeed() : showView('data'));
 
 // Click agents in 3D.
 const ray = new THREE.Raycaster();
@@ -303,22 +469,38 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
   setMode('office');
   goView(b.dataset.view);
+  settings.view = b.dataset.view;
+  save();
 }));
 function setMode(m) {
   document.body.dataset.mode = m;
+  if (settings.mode !== m) { settings.mode = m; save(); }
   graph.visible = m === 'graph';
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m));
 }
 document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+function setSpeed(n) {
+  clock.speed = n;
+  document.querySelectorAll('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.speed === n));
+}
 document.querySelectorAll('[data-speed]').forEach((b) => b.addEventListener('click', () => {
-  clock.speed = +b.dataset.speed;
-  document.querySelectorAll('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  setSpeed(+b.dataset.speed);
+  settings.speed = clock.speed;
+  save();
 }));
 $('#pause').addEventListener('click', () => {
   clock.paused = !clock.paused;
   $('#pause').textContent = clock.paused ? 'Play' : 'Pause';
 });
-document.querySelectorAll('[data-filter]').forEach((c) => c.addEventListener('change', () => { graph.filter[c.dataset.filter] = c.checked; }));
+document.querySelectorAll('[data-filter]').forEach((c) => {
+  if (settings.filters && c.dataset.filter in settings.filters) c.checked = settings.filters[c.dataset.filter];
+  graph.filter[c.dataset.filter] = c.checked;
+  c.addEventListener('change', () => {
+    graph.filter[c.dataset.filter] = c.checked;
+    settings.filters = { ...graph.filter };
+    save();
+  });
+});
 addEventListener('keydown', (e) => {
   if (e.target.closest('input,select,textarea')) return;
   if (e.key === 'g') setMode(document.body.dataset.mode === 'graph' ? 'office' : 'graph');
@@ -399,8 +581,21 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-setMode('office');
+// Pick up where you left off.
+setSpeed(settings.speed || 1);
+if (settings.view && VIEWS[settings.view]) {
+  const v = VIEWS[settings.view];
+  camera.position.set(...v.pos);
+  controls.target.set(...v.target);
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === settings.view));
+}
+if (settings.panelOpen === false) $('#panel').classList.remove('open');
+setMode(settings.mode === 'graph' ? 'graph' : 'office');
 resize();
 requestAnimationFrame(frame);
 $('#loading')?.remove();
 startSim(ctx);
+
+if ('serviceWorker' in navigator && isSecureContext) {
+  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Offline support unavailable', e));
+}
