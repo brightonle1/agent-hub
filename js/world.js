@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { SECTORS, FUTURE_PADS, LEADER } from './config.js';
 
 const V = (x, z, y = 0) => new THREE.Vector3(x, y, z);
@@ -104,6 +105,28 @@ function studioEnv() {
   return env;
 }
 
+// A true mirror floor that reflects the agents, desks and walls, tinted silver.
+function mirror(w, d, x, y, z) {
+  const px = Math.min(devicePixelRatio, 2);
+  const m = new Reflector(new THREE.PlaneGeometry(w, d), {
+    textureWidth: Math.round(1024 * px * (w / Math.max(w, d))),
+    textureHeight: Math.round(1024 * px * (d / Math.max(w, d))),
+    color: '#c3c8d0',
+  });
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, y, z);
+  // A thin polished-silver glaze over the mirror so it also catches the
+  // studio light instead of only the dark night sky.
+  const glaze = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshPhysicalMaterial({
+    color: '#d9dde3', metalness: 1, roughness: 0.06, clearcoat: 1, envMapIntensity: 1.6,
+    transparent: true, opacity: 0.55, depthWrite: false,
+  }));
+  glaze.position.z = 0.004;
+  glaze.receiveShadow = true;
+  m.add(glaze);
+  return m;
+}
+
 export function buildWorld(renderer) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0a0c11');
@@ -126,7 +149,7 @@ export function buildWorld(renderer) {
   const polished = new THREE.MeshStandardMaterial({ color: '#c9ced8', metalness: 1, roughness: 0.12 });
   // Silver chrome for the video wing: mirror-polished trim and walls, a
   // slightly softer polish on the floor so it doesn't blind the view.
-  const silver = new THREE.MeshPhysicalMaterial({ color: '#e9ecf1', metalness: 1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.5 });
+  const silver = new THREE.MeshPhysicalMaterial({ color: '#f2f4f7', metalness: 1, roughness: 0.015, clearcoat: 1, clearcoatRoughness: 0.01, envMapIntensity: 2 });
   const silverFloor = new THREE.MeshPhysicalMaterial({ color: '#b4bac4', metalness: 1, roughness: 0.07, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.2 });
   const darkFloor = new THREE.MeshStandardMaterial({ color: '#12151c', metalness: 0.4, roughness: 0.75 });
 
@@ -189,6 +212,7 @@ export function buildWorld(renderer) {
     cor.position.set(4.4 + corLen / 2, 0.06, s.door[1]);
     cor.receiveShadow = true;
     scene.add(cor);
+    scene.add(mirror(corLen, 3, 4.4 + corLen / 2, 0.121, s.door[1]));
     for (const side of [-1.45, 1.45]) {
       const strip = new THREE.Mesh(new THREE.BoxGeometry(corLen, 0.03, 0.07), accent);
       strip.position.set(4.4 + corLen / 2, 0.13, s.door[1] + side);
@@ -199,6 +223,7 @@ export function buildWorld(renderer) {
     const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), silverFloor);
     floor.position.set(cx, 0.07, cz); floor.receiveShadow = true;
     scene.add(floor);
+    scene.add(mirror(w, d, cx, 0.141, cz));
 
     // Low chrome walls with a lit top edge; a gap on the hub side for the door.
     const wallH = 1.1, wallT = 0.25;

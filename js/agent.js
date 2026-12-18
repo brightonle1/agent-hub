@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // face screen with LED eyes, a glowing bezel, an antenna, mitten fists and short legs.
 function chrome(color) {
   return new THREE.MeshPhysicalMaterial({
-    color, metalness: 1, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.5,
+    color, metalness: 1, roughness: 0.015, clearcoat: 1, clearcoatRoughness: 0.01, envMapIntensity: 1.9,
   });
 }
 
